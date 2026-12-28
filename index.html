@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>超节点 Scale-up 共享带宽四范式量化对比与微秒级 DES 仿真平台</title>
+  <meta name="description" content="在超节点 Scale-up 域内共享物理带宽场景下，基于四范式建模与微秒级离散事件仿真（DES）量化对比静态带宽分割与纯 Runtime 细粒度动态编排。" />
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #0d9488;
+      --chart-4: #d97706;
+      --chart-5: #e11d48;
+      --chart-6: #6366f1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --background: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #3b82f6;
+        --chart-2: #06b6d4;
+        --chart-3: #14b8a6;
+        --chart-4: #f59e0b;
+        --chart-5: #f43f5e;
+        --chart-6: #818cf8;
+      }
+    }
+    :root[data-theme="dark"] {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #06b6d4;
+      --chart-3: #14b8a6;
+      --chart-4: #f59e0b;
+      --chart-5: #f43f5e;
+      --chart-6: #818cf8;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", Roboto, sans-serif;
+      font-size: 14px; line-height: 1.5;
+      background: var(--background); color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button { background: transparent; border: 0; cursor: pointer; }
+    h1, h2, h3, h4, p { margin: 0; }
+    .antialiased { -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .tracking-tight { letter-spacing: -0.02em; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.3; }
+    .text-xs { font-size: 12px; line-height: 1.4; }
+    .text-sm { font-size: 14px; line-height: 1.45; }
+    .text-base { font-size: 16px; line-height: 1.45; }
+    .text-xl { font-size: 20px; line-height: 1.3; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .inline-flex { display: inline-flex; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .shrink-0 { flex-shrink: 0; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hidden { display: none; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .z-30 { z-index: 30; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .max-w-\[1600px\] { max-width: 1600px; }
+    .w-full { width: 100%; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-3 { width: 0.75rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-3 { height: 0.75rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-auto { height: auto; }
+    .min-w-0 { min-width: 0; }
+    .min-w-\[340px\] { min-width: 340px; }
+    .min-w-\[680px\] { min-width: 680px; }
+    .min-w-\[740px\] { min-width: 740px; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pb-0\.5 { padding-bottom: 0.125rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .ml-1 { margin-left: 0.25rem; }
+    .mr-1 { margin-right: 0.25rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-1 { row-gap: 0.25rem; }
+    .gap-y-1\.5 { row-gap: 0.375rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .rounded-sm { border-radius: 0.125rem; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-collapse { border-collapse: collapse; }
+    .divide-y > * + * { border-top: 1px solid var(--border); }
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .transition-opacity { transition: opacity 0.15s ease; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+    @media (min-width: 640px) {
+      .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .sm\:text-lg { font-size: 18px; line-height: 1.4; }
+      .sm\:inline { display: inline; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:block { display: block; }
+      .lg\:hidden { display: none; }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-\[316px_minmax\(0\,1fr\)\] { grid-template-columns: 316px minmax(0, 1fr); }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; font-size: 14px; line-height: 1.5; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      cursor: pointer;
+    }
+    .tab-btn {
+      position: relative;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -1px;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px 2px 0 0;
+    }
+    .preset-chip {
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .preset-chip.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .gantt-block { cursor: pointer; transition: opacity 0.12s ease; }
+    .gantt-block:hover { opacity: 0.86; }
+    .tooltip-box {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      max-width: 300px;
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.18);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: none;
+    }
+    .scroll-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    svg text { font-family: inherit; user-select: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="tooltip" class="tooltip-box"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)] truncate">
+            超节点 Scale-up 带宽动态编排 vs 静态分割 · 四范式建模与微秒级 DES 仿真台
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">
+            无硬件 QoS 纯 Runtime 细粒度门控原语 + 三层闭环校正 · Index Share 组级每层 Attention 前强制 Flush 架构
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-toggle-sidebar" type="button" class="lg:hidden px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-90">
+            参数面板
+          </button>
+          <button id="btn-export-html" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+            导出交互式报告 (HTML)
+          </button>
+          <button id="btn-export-md" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90">
+            导出 Markdown
+          </button>
+          <button id="btn-theme" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90">
+            切换深/浅色
+          </button>
+          <button id="btn-reset" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- Preset Selector Strip -->
+      <div class="flex items-center gap-2 overflow-x-auto scroll-thin pb-0.5 whitespace-nowrap">
+        <span class="text-xs text-[var(--muted-foreground)] shrink-0">典型工况预设:</span>
+        <div id="preset-strip" class="flex items-center gap-1.5"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)] gap-4 items-start">
+    <!-- Left Control Sidebar -->
+    <aside id="control-sidebar" class="hidden lg:block bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">八参数正交输入框架</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">实时驱动四范式解析与微秒 DES</p>
+        </div>
+        <button id="btn-snap-opt" type="button" title="将当前静态 α 对齐到全局最优交点 α*" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">
+          对齐 α*
+        </button>
+      </div>
+
+      <!-- 8 Orthogonal Parameter Sliders -->
+      <div id="core-sliders" class="space-y-3"></div>
+
+      <!-- Model Mode Controls -->
+      <div class="pt-3 border-t border-[var(--border)] space-y-2.5">
+        <div class="text-xs font-semibold text-[var(--foreground)]">建模口径与仿真模式</div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button id="mode-fg-v12" type="button" class="px-2 py-1.5 rounded-md border text-center font-medium">V12 标准公式</button>
+          <button id="mode-fg-roof" type="button" class="px-2 py-1.5 rounded-md border text-center font-medium">Roofline 截断</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button id="mode-sim-det" type="button" class="px-2 py-1.5 rounded-md border text-center font-medium">确定性校准模式</button>
+          <button id="mode-sim-sto" type="button" class="px-2 py-1.5 rounded-md border text-center font-medium">扰动 + 三层闭环</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced Engineering Parameters -->
+      <div class="pt-3 border-t border-[var(--border)]">
+        <button id="btn-adv-toggle" type="button" class="w-full flex items-center justify-between text-xs font-semibold text-[var(--foreground)] py-1">
+          <span>高级工程与扰动参数</span>
+          <span id="adv-arrow" class="text-[var(--muted-foreground)]">展开 ▾</span>
+        </button>
+        <div id="adv-panel" class="hidden mt-3 space-y-3">
+          <div id="adv-sliders" class="space-y-3"></div>
+          <div class="space-y-1">
+            <label for="sel-bg-profile" class="text-xs text-[var(--muted-foreground)] block">Index Share 组内各层 D_bg 分布</label>
+            <select id="sel-bg-profile" class="w-full text-xs rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="uniform">均匀分布 (Uniform，情况 A = 情况 B)</option>
+              <option value="front_heavy">前重后轻 (验证首层压力与后续前瞻)</option>
+              <option value="spike">中段突发尖峰 (突出跨层前瞻收益)</option>
+            </select>
+          </div>
+          <button id="btn-reseed" type="button" class="w-full px-2.5 py-1.5 text-xs rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">
+            重新采样随机扰动种子
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Workbench -->
+    <section class="min-w-0 space-y-4">
+      <!-- Top KPI Cards -->
+      <div id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+      <!-- Analytical Zone Banner -->
+      <div id="zone-banner" class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+      <!-- Main Multi-Tab Container -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <!-- Tab Bar -->
+        <nav role="tablist" class="flex items-center gap-1 px-3 pt-2 border-b border-[var(--border)] overflow-x-auto scroll-thin whitespace-nowrap">
+          <button role="tab" data-tab="gantt" aria-selected="true" class="tab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            1. 微秒级双轨甘特图 (DES)
+          </button>
+          <button role="tab" data-tab="alpha" aria-selected="false" class="tab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            2. 全 α 扫参曲线与验证矩阵
+          </button>
+          <button role="tab" data-tab="slope" aria-selected="false" class="tab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            3. 负载斜率与网络演算 (M3)
+          </button>
+          <button role="tab" data-tab="ep" aria-selected="false" class="tab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            4. EP 吞吐非线性损失评估
+          </button>
+          <button role="tab" data-tab="closedloop" aria-selected="false" class="tab-btn px-3 py-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            5. DES 三层闭环与空窗实测
+          </button>
+        </nav>
+
+        <!-- Tab Panels -->
+        <div class="p-4">
+          <!-- Panel 1: Gantt -->
+          <div id="panel-gantt" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-[var(--foreground)]">微秒级物理链路与算子时序对比（静态分割 vs 纯 Runtime 动态编排）</h3>
+                <p id="gantt-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button id="gantt-scope-layer" type="button" class="px-2.5 py-1 rounded-md border font-medium">单层微观视图</button>
+                <button id="gantt-scope-group" type="button" class="px-2.5 py-1 rounded-md border font-medium">Index Share 组级 (M 层)</button>
+              </div>
+            </div>
+            <div id="gantt-legend" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--muted-foreground)]"></div>
+            <div id="gantt-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+            <div id="gantt-breakdown" class="space-y-2 pt-1"></div>
+          </div>
+
+          <!-- Panel 2: Alpha Sweep & Matrix -->
+          <div id="panel-alpha" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-[var(--foreground)]">全 α 扫参 U 型收敛曲线与上帝视角最优交点 α* 求解</h3>
+                <p id="alpha-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+              </div>
+              <div id="alpha-formula-badge" class="text-xs font-mono tabular-nums px-2.5 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></div>
+            </div>
+            <div id="alpha-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-semibold text-[var(--foreground)]">全 α 扫参量化验证矩阵（含精确数值交点 α* 高亮行）</h4>
+                <span id="matrix-unit-note" class="text-xs text-[var(--muted-foreground)]"></span>
+              </div>
+              <div class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg">
+                <table class="w-full text-xs text-left border-collapse tabular-nums">
+                  <thead class="bg-[var(--background)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                    <tr>
+                      <th class="px-3 py-2 font-medium">切分比例 α</th>
+                      <th class="px-3 py-2 font-medium">高优通信 T_prio</th>
+                      <th class="px-3 py-2 font-medium">静态前台 T_fg</th>
+                      <th class="px-3 py-2 font-medium">静态背景 T_bg</th>
+                      <th class="px-3 py-2 font-medium">静态单层总耗时</th>
+                      <th class="px-3 py-2 font-medium">Runtime 单层耗时</th>
+                      <th class="px-3 py-2 font-medium">M 层组延迟 (静 vs 动)</th>
+                      <th class="px-3 py-2 font-medium">相对加速比</th>
+                    </tr>
+                  </thead>
+                  <tbody id="alpha-matrix-body" class="divide-y divide-[var(--border)]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Load Stress Slope & Network Calculus -->
+          <div id="panel-slope" class="hidden space-y-4">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="space-y-2 min-w-0">
+                <div>
+                  <h3 class="text-sm font-semibold text-[var(--foreground)]">负载压力斜率对比：1/B vs 1/[(1−α)B]</h3>
+                  <p id="slope-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+                </div>
+                <div id="slope-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+              <div class="space-y-2 min-w-0">
+                <div>
+                  <h3 class="text-sm font-semibold text-[var(--foreground)]">M3 网络演算服务曲线：β_dyn(t) vs β_static(t)</h3>
+                  <p id="nc-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+                </div>
+                <div id="nc-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+            </div>
+            <div id="m1-m3-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+          </div>
+
+          <!-- Panel 4: EP Throughput Nonlinear Degradation -->
+          <div id="panel-ep" class="hidden space-y-4">
+            <div>
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">静态带宽切分对前台 EP 吞吐的非线性影响评估</h3>
+              <p id="ep-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="text-xs font-medium text-[var(--foreground)]">EP 通信耗时膨胀与 Overlap 溢出拐点 α_crit（含偏斜 σ_skew）</div>
+                <div id="ep-infl-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <div class="text-xs font-medium text-[var(--foreground)]">前台 EP 吞吐保留率（固定 Batch vs TPOT SLO 二阶降 Batch 估算）</div>
+                <div id="ep-tput-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+            </div>
+            <div id="ep-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+          </div>
+
+          <!-- Panel 5: DES Closed Loop -->
+          <div id="panel-closedloop" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-[var(--foreground)]">30-Step 微秒级 DES 仿真与 Chunk / Step / 多 Step 三层闭环校正</h3>
+                <p id="cl-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-cl-shock" type="button" class="px-2.5 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]">
+                  切换步 12–14 突发偏斜冲击
+                </button>
+                <button id="btn-cl-resample" type="button" class="px-2.5 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]">
+                  重新采样
+                </button>
+              </div>
+            </div>
+            <div id="cl-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="text-xs font-medium text-[var(--foreground)]">L3 多 Step 保护带 guard_ticks 自适应收敛 vs 在途碰撞尾延迟</div>
+                <div id="cl-guard-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <div class="text-xs font-medium text-[var(--foreground)]">各 Step 组级端到端延迟对比（静态最优 α* vs Runtime 动态闭环）与 Flush 顺延</div>
+                <div id="cl-lat-svg-wrap" class="w-full overflow-x-auto scroll-thin border border-[var(--border)] rounded-lg bg-[var(--background)] p-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. PRESETS & STATE DEFINITION
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: "sbo_decode",
+        name: "1. Typical Decode + SBO / Mega MoE",
+        tag: "默认主工况 · DeepInfer 超节点范式",
+        params: { B: 400, D_prio: 30, T_comp: 175, eta: 0.50, D_bg: 45, T_guard: 10, M: 4, alpha: 0.80, f_attn: 0.45, sigma_skew: 1.0, t_lat: 0, chunk_kb: 512, bg_profile: "uniform" }
+      },
+      {
+        id: "serial_baseline",
+        name: "2. Serial No-Overlap 基线",
+        tag: "完整 DP Attention 70% 大空窗",
+        params: { B: 400, D_prio: 30, T_comp: 175, eta: 0.00, D_bg: 20, T_guard: 10, M: 4, alpha: 0.80, f_attn: 0.45, sigma_skew: 1.0, t_lat: 0, chunk_kb: 512, bg_profile: "uniform" }
+      },
+      {
+        id: "heavy_kv",
+        name: "3. Heavy KV Prefetch 极限卸载",
+        tag: "1/B 斜率压制区 · 长上下文高并发",
+        params: { B: 400, D_prio: 30, T_comp: 175, eta: 0.50, D_bg: 90, T_guard: 10, M: 4, alpha: 0.80, f_attn: 0.55, sigma_skew: 1.0, t_lat: 0, chunk_kb: 512, bg_profile: "uniform" }
+      },
+      {
+        id: "prefill_burst",
+        name: "4. Prefill / Large Batch Burst",
+        tag: "高爆发通信 · Roofline 溢出敏感",
+        params: { B: 400, D_prio: 240, T_comp: 350, eta: 0.60, D_bg: 40, T_guard: 15, M: 4, alpha: 0.70, f_attn: 0.45, sigma_skew: 1.0, t_lat: 0, chunk_kb: 1024, bg_profile: "uniform" }
+      },
+      {
+        id: "tbo_edge",
+        name: "5. TBO / DBO 极致重叠退化边界",
+        tag: "空窗挤压 · 非最优夹缝与安全降级",
+        params: { B: 400, D_prio: 30, T_comp: 175, eta: 0.85, D_bg: 42, T_guard: 25, M: 4, alpha: 0.50, f_attn: 0.45, sigma_skew: 1.0, t_lat: 0, chunk_kb: 512, bg_profile: "uniform" }
+      },
+      {
+        id: "train_act",
+        name: "6. 训练激活卸载 + EP/TP 混合",
+        tag: "附录 G 训练侧 Scale-up 冲突",
+        params: { B: 400, D_prio: 240, T_comp: 450, eta: 0.40, D_bg: 120, T_guard: 15, M: 4, alpha: 0.75, f_attn: 0.35, sigma_skew: 1.15, t_lat: 0, chunk_kb: 1024, bg_profile: "spike" }
+      }
+    ];
+
+    const CORE_SLIDER_DEFS = [
+      { key: "B",       sym: "B",       label: "Scale-up 物理总带宽", min: 100, max: 1200, step: 20,   unit: "GB/s", fmt: v => v.toFixed(0) },
+      { key: "D_prio",  sym: "D_prio",  label: "单层高优通信量",      min: 5,   max: 480,  step: 5,    unit: "MB",   fmt: v => v.toFixed(0) },
+      { key: "T_comp",  sym: "T_comp",  label: "单层纯计算耗时",      min: 50,  max: 800,  step: 5,    unit: "μs",   fmt: v => v.toFixed(0) },
+      { key: "eta",     sym: "η",       label: "MoE EP 通算叠合度",   min: 0,   max: 1.0,  step: 0.05, unit: "",     fmt: v => v.toFixed(2) },
+      { key: "D_bg",    sym: "D_bg",    label: "单层背景卸载量",      min: 5,   max: 200,  step: 1,    unit: "MB",   fmt: v => v.toFixed(0) },
+      { key: "T_guard", sym: "T_guard", label: "单层排空保护带开销",  min: 0,   max: 50,   step: 1,    unit: "μs",   fmt: v => v.toFixed(0) },
+      { key: "M",       sym: "M",       label: "Index Share 组层数",  min: 1,   max: 16,   step: 1,    unit: "层",   fmt: v => v.toFixed(0) },
+      { key: "alpha",   sym: "α",       label: "静态分割高优占比",    min: 0.05,max: 0.95, step: 0.01, unit: "",     fmt: v => v.toFixed(2) }
+    ];
+
+    const ADV_SLIDER_DEFS = [
+      { key: "f_attn",     sym: "f_attn",     label: "DP Attention 计算占比", min: 0.20, max: 0.75, step: 0.05, unit: "",   fmt: v => (v * 100).toFixed(0) + "%" },
+      { key: "chunk_kb",   sym: "chunk",      label: "DMA 微块粒度",          min: 128,  max: 4096, step: 128,  unit: "KB", fmt: v => v.toFixed(0) },
+      { key: "sigma_skew", sym: "σ_skew",     label: "MoE 热点路由偏斜因子",  min: 1.00, max: 2.00, step: 0.05, unit: "×",  fmt: v => v.toFixed(2) },
+      { key: "t_lat",      sym: "T_lat",      label: "EP 固定通信延迟项",     min: 0,    max: 30,   step: 1,    unit: "μs", fmt: v => v.toFixed(0) },
+      { key: "jitter_cv",  sym: "CV_comp",    label: "计算时长随机抖动",      min: 0,    max: 25,   step: 1,    unit: "%",  fmt: v => v.toFixed(0) },
+      { key: "delta_skew", sym: "δ_skew",     label: "跨 Rank 同步偏斜",      min: 0,    max: 15,   step: 0.5,  unit: "μs", fmt: v => v.toFixed(1) }
+    ];
+
+    const state = {
+      ...PRESETS[0].params,
+      jitter_cv: 0,
+      delta_skew: 0,
+      fgMode: "v12",         // 'v12' | 'roofline'
+      simMode: "deterministic", // 'deterministic' | 'stochastic'
+      activePreset: "sbo_decode",
+      activeTab: "gantt",
+      ganttScope: "layer",   // 'layer' | 'group'
+      shockEnabled: true,
+      seed: 20261227
+    };
+
+    // =========================================================================
+    // 2. FOUR-PARADIGM ANALYTICAL ENGINE (M1 + M2 + M3 + EP)
+    // =========================================================================
+    function buildLayerBgVector(D_bg, M, profile) {
+      const arr = [];
+      if (M <= 1 || profile === "uniform") {
+        for (let i = 0; i < M; i++) arr.push(D_bg);
+        return arr;
+      }
+      if (profile === "front_heavy") {
+        let sumW = 0;
+        const w = [];
+        for (let i = 0; i < M; i++) {
+          const wi = 1.5 - (1.0 * i) / Math.max(1, M - 1);
+          w.push(wi);
+          sumW += wi;
+        }
+        for (let i = 0; i < M; i++) arr.push(D_bg * (w[i] * M / sumW));
+        return arr;
+      }
+      // spike
+      const spikeIdx = Math.floor(M / 2);
+      const spikeVal = Math.min(D_bg * M * 0.65, D_bg * 1.85);
+      const restVal = (D_bg * M - spikeVal) / Math.max(1, M - 1);
+      for (let i = 0; i < M; i++) arr.push(i === spikeIdx ? spikeVal : restVal);
+      return arr;
+    }
+
+    function solveAnalytical(p) {
+      const B_m = p.B / 1000.0; // MB/us
+      const T_prio_full = p.D_prio / B_m;
+      const T_ovl_eff = Math.min(p.T_comp, p.eta * T_prio_full);
+      const T_base = p.T_comp + T_prio_full - T_ovl_eff;
+      const T_idle = Math.max(0, p.T_comp - T_ovl_eff);
+      const gamma_eff = T_base > 0 ? T_idle / T_base : 0;
+      const T_win_dyn = Math.max(0, T_idle - p.T_guard);
+      const gamma_eff_net = T_base > 0 ? T_win_dyn / T_base : 0;
+      const D_bg_max_dyn = B_m * T_win_dyn;
+
+      // Overlap compute window capacity for physical Roofline mode
+      const T_gemm = (1 - p.f_attn) * p.T_comp;
+      const T_comp_ovl = Math.min(p.T_comp, Math.max(p.eta * T_prio_full, p.eta > 0.70 ? p.T_comp : T_gemm));
+      const alpha_crit = T_comp_ovl > 1e-6 ? Math.min(0.99, (p.eta * T_prio_full) / T_comp_ovl) : 0;
+
+      function calcStaticFg(a, mode) {
+        const tps = T_prio_full / a;
+        if (mode === "roofline") {
+          return p.T_comp + Math.max((1 - p.eta) * tps, tps - T_comp_ovl);
+        }
+        // Physical conservation: overlapped time cannot exceed T_comp, so T_fg >= T_prio_static
+        return Math.max(tps, p.T_comp + (1 - p.eta) * tps);
+      }
+
+      function calcStaticBg(a, d_bg_val) {
+        return d_bg_val / ((1 - a) * B_m);
+      }
+
+      function calcStaticLayer(a, mode) {
+        const fg = calcStaticFg(a, mode);
+        const bg = calcStaticBg(a, p.D_bg);
+        return { fg, bg, total: Math.max(fg, bg), prio: T_prio_full / a };
+      }
+
+      // Layer background distribution (supports Case A & Case B)
+      const bgLayers = buildLayerBgVector(p.D_bg, p.M, p.bg_profile);
+
+      // Runtime dynamic single-layer & group (Case A vs Case B)
+      const T_stall_dyn = Math.max(0, p.D_bg - D_bg_max_dyn) / B_m;
+      const T_total_dyn = T_base + T_stall_dyn;
+
+      let T_group_dyn_caseA = 0;
+      let cumBg = 0;
+      let maxExcess = 0;
+      for (let j = 0; j < p.M; j++) {
+        T_group_dyn_caseA += T_base + Math.max(0, bgLayers[j] - D_bg_max_dyn) / B_m;
+        cumBg += bgLayers[j];
+        const excess = Math.max(0, cumBg - (j + 1) * D_bg_max_dyn);
+        if (excess > maxExcess) maxExcess = excess;
+      }
+      const T_group_dyn = p.M * T_base + maxExcess / B_m; // Case B: Cross-layer lookahead + prefix flush
+
+      // Exact alpha* solver via 60-step monotone bisection on T_fg(a) - T_bg(a) = 0
+      function solveAlphaStar(mode) {
+        let lo = 0.005, hi = 0.995;
+        for (let iter = 0; iter < 60; iter++) {
+          const mid = 0.5 * (lo + hi);
+          const diff = calcStaticFg(mid, mode) - calcStaticBg(mid, p.D_bg);
+          if (diff > 0) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+      }
+
+      const alpha_star = solveAlphaStar(p.fgMode);
+      const alpha_star_v12 = solveAlphaStar("v12");
+      const alpha_star_roof = solveAlphaStar("roofline");
+
+      const staticAtCur = calcStaticLayer(p.alpha, p.fgMode);
+      const staticAtStar = calcStaticLayer(alpha_star, p.fgMode);
+
+      function calcStaticGroup(a, mode) {
+        const fg = calcStaticFg(a, mode);
+        let sum = 0;
+        for (let j = 0; j < p.M; j++) {
+          sum += Math.max(fg, calcStaticBg(a, bgLayers[j]));
+        }
+        return sum;
+      }
+
+      const T_group_static_cur = calcStaticGroup(p.alpha, p.fgMode);
+      const T_group_static_star = calcStaticGroup(alpha_star, p.fgMode);
+
+      // M1 Phase Duty-Cycle & Equivalent Bandwidth
+      const inst_bw_ratio = 1 / (1 - p.alpha);
+      const B_bg_static = (1 - p.alpha) * p.B;
+      const B_bg_dyn_eq = gamma_eff_net * p.B;
+      const m1_wins = gamma_eff_net > (1 - p.alpha);
+
+      // Load stress slopes (us / MB)
+      const slope_dyn = 1 / B_m;
+      const slope_static = 1 / ((1 - p.alpha) * B_m);
+      const slope_ratio = slope_static / slope_dyn;
+
+      // M3 Network Calculus worst-case single-cycle crossing
+      const T_block = T_prio_full + p.T_guard;
+      const nc_t_cross = T_block / p.alpha;
+      const nc_D_crit = ((1 - p.alpha) / p.alpha) * B_m * T_block;
+
+      // Speedup metrics: (T_static / T_dyn - 1) matching V12 table convention
+      const speedup_vs_cur = ((T_group_static_cur / T_group_dyn) - 1) * 100;
+      const speedup_vs_star = ((T_group_static_star / T_group_dyn) - 1) * 100;
+      const lat_save_cur = T_group_static_cur - T_group_dyn;
+      const lat_save_star = T_group_static_star - T_group_dyn;
+
+      // 3-Zone Classifier
+      let zone = "pareto_flush";
+      let zoneTitle = "";
+      let zoneDesc = "";
+      let zoneTone = "warning";
+      if (p.D_bg <= D_bg_max_dyn + 1e-6 && T_total_dyn <= staticAtStar.total + 1e-6) {
+        zone = "global_optimal";
+        zoneTitle = "区间一 · 全速零顺延最优区间 (Global Latency Optimal)";
+        zoneDesc = `净空窗容量 ${D_bg_max_dyn.toFixed(1)} MB ≥ 需求 ${p.D_bg.toFixed(0)} MB，SyncBarrier 100% 零等待穿透，严格优于任意静态切分（含最优 α* = ${alpha_star.toFixed(3)}）。`;
+        zoneTone = "success";
+      } else if (T_total_dyn <= staticAtStar.total + 1e-4 && T_total_dyn <= staticAtCur.total + 1e-4) {
+        zone = "pareto_flush";
+        zoneTitle = "区间二 · 部分顺延帕累托支配区间 (Partial-Flush Pareto)";
+        zoneDesc = `超出无惩罚上限 ${(p.D_bg - D_bg_max_dyn).toFixed(1)} MB，Attention 前同步补齐 ${T_stall_dyn.toFixed(1)} μs；依托 1/B (${slope_dyn.toFixed(2)} μs/MB) 斜率优势压制静态 1/[(1−α)B] (${slope_static.toFixed(2)} μs/MB)。`;
+        zoneTone = "primary";
+      } else {
+        zone = "suboptimal_crossover";
+        zoneTitle = "区间三 · 极端窄空窗非最优反超/降级警戒区 (Sub-Optimal Crossover)";
+        zoneDesc = `净空窗受挤压（T_win = ${T_win_dyn.toFixed(1)} μs），静态最优切分 α* = ${alpha_star.toFixed(3)} (${staticAtStar.total.toFixed(1)} μs) 已逼近或略优于动态 (${T_total_dyn.toFixed(1)} μs)；触发安全退化提示，建议调低 T_guard 或切回同步补齐。`;
+        zoneTone = "error";
+      }
+
+      // EP Throughput Nonlinear Impact at current alpha
+      const T_ep_full_skew = p.t_lat + p.sigma_skew * T_prio_full;
+      const T_base_skew = p.T_comp + (1 - p.eta) * T_ep_full_skew;
+      function calcEpMetrics(a) {
+        const t_ep_s = p.t_lat + p.sigma_skew * T_prio_full / a;
+        const inflation = T_ep_full_skew > 1e-6 ? t_ep_s / T_ep_full_skew : 1;
+        const t_fg_phys = p.T_comp + Math.max((1 - p.eta) * t_ep_s, t_ep_s - T_comp_ovl);
+        const t_fg_v12 = p.T_comp + (1 - p.eta) * t_ep_s;
+        const retain_fixed = T_base_skew / t_fg_phys;
+        const retain_v12 = T_base_skew / t_fg_v12;
+        const retain_tpot = Math.pow(Math.min(1, retain_fixed), 1.35);
+        return { t_ep_s, inflation, t_fg_phys, retain_fixed, retain_v12, retain_tpot };
+      }
+      const epAtCur = calcEpMetrics(p.alpha);
+      const epAtStar = calcEpMetrics(alpha_star);
+
+      return {
+        B_m, T_prio_full, T_base, T_idle, gamma_eff, T_win_dyn, gamma_eff_net,
+        D_bg_max_dyn, T_comp_ovl, alpha_crit, bgLayers,
+        T_stall_dyn, T_total_dyn, T_group_dyn, T_group_dyn_caseA,
+        alpha_star, alpha_star_v12, alpha_star_roof,
+        staticAtCur, staticAtStar, T_group_static_cur, T_group_static_star,
+        inst_bw_ratio, B_bg_static, B_bg_dyn_eq, m1_wins,
+        slope_dyn, slope_static, slope_ratio,
+        T_block, nc_t_cross, nc_D_crit,
+        speedup_vs_cur, speedup_vs_star, lat_save_cur, lat_save_star,
+        zone, zoneTitle, zoneDesc, zoneTone,
+        epAtCur, epAtStar, calcStaticLayer, calcStaticFg, calcStaticBg, calcStaticGroup, calcEpMetrics
+      };
+    }
+
+    // =========================================================================
+    // 3. MICROSECOND DES ENGINE (DETERMINISTIC TRACE + 30-STEP CLOSED-LOOP)
+    // =========================================================================
+    function mulberry32(a) {
+      return function () {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function gaussianRand(rng) {
+      let u = 0, v = 0;
+      while (u === 0) u = rng();
+      while (v === 0) v = rng();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function runGroupGanttDES(p, an) {
+      const B_m = an.B_m;
+      const chunk_mb = p.chunk_kb / 1024.0;
+      const T_attn = p.f_attn * p.T_comp;
+      const T_gemm = (1 - p.f_attn) * p.T_comp;
+      const T_disp = 0.5 * an.T_prio_full;
+      const T_comb = 0.5 * an.T_prio_full;
+      const T_ovl = Math.min(p.T_comp, p.eta * an.T_prio_full);
+      const ovl_comb = Math.min(T_comb, T_gemm, T_ovl);
+      const ovl_disp = Math.min(T_disp, T_attn, T_ovl - ovl_comb);
+      const ovl_rem = Math.max(0, T_ovl - ovl_comb - ovl_disp);
+
+      // Distribute guard band cleanly across window A & B so total usable window === T_win_dyn
+      const rawA = Math.max(0, T_attn - ovl_disp);
+      const rawB = Math.max(0, T_gemm - ovl_comb - ovl_rem);
+      const rawTotal = rawA + rawB;
+      let g1 = 0, g2 = 0;
+      if (rawTotal > 1e-6 && p.T_guard > 0) {
+        const effGuard = Math.min(p.T_guard, rawTotal);
+        if (rawA >= effGuard * 0.5 && rawB >= effGuard * 0.5) {
+          g1 = effGuard * 0.5;
+          g2 = effGuard * 0.5;
+        } else {
+          g1 = effGuard * (rawA / rawTotal);
+          g2 = effGuard * (rawB / rawTotal);
+        }
+      }
+
+      // Dynamic runtime DES across M layers with OrchestratorState
+      const dynMain = [];
+      const dynSub = [];
+      const dynMarkers = [];
+      const prefixTarget = [];
+      let totalTarget = 0;
+      for (let j = 0; j < p.M; j++) {
+        totalTarget += an.bgLayers[j];
+        prefixTarget.push(totalTarget);
+      }
+
+      let group_cursor = 0;
+      let t = 0;
+      const statsDyn = { prio: 0, guard: 0, bg_zero: 0, flush: 0, idle: 0, collision: 0 };
+      const reqPhysicalGuard = 2 * (chunk_mb / B_m) + (p.simMode === "stochastic" ? p.delta_skew : 0);
+
+      for (let j = 0; j < p.M; j++) {
+        // Window A: DP Attention (t -> t + T_attn)
+        dynMain.push({ start: t, end: t + T_attn, type: "attn", layer: j, label: `L${j+1} DP Attn`, detail: `DP Attention 计算 (${T_attn.toFixed(1)} μs)，EP 链路静默` });
+
+        const dispStart = t + T_attn - ovl_disp;
+        const winAEnd = Math.max(t, dispStart - g1);
+        const winALen = Math.max(0, winAEnd - t);
+
+        // Opportunistic DMA during Window A
+        if (winALen > 1e-6) {
+          let subT = t;
+          const maxBytesA = winALen * B_m;
+          const needRem = Math.max(0, totalTarget - group_cursor);
+          const sentA = Math.min(maxBytesA, needRem);
+          if (sentA > 1e-6) {
+            const curLayerNeed = Math.max(0, prefixTarget[j] - group_cursor);
+            const curPart = Math.min(sentA, curLayerNeed);
+            const lookPart = Math.max(0, sentA - curPart);
+            if (curPart > 1e-6) {
+              const dt = curPart / B_m;
+              dynSub.push({ start: subT, end: subT + dt, type: "bg_zero", layer: j, bytes: curPart, label: `L${j+1} KV 伺机`, detail: `DP 空窗全速 B 搬运 ${curPart.toFixed(1)} MB (${Math.ceil(curPart/chunk_mb)} chunks, ${dt.toFixed(1)} μs)` });
+              subT += dt;
+            }
+            if (lookPart > 1e-6) {
+              const dt = lookPart / B_m;
+              dynSub.push({ start: subT, end: subT + dt, type: "bg_lookahead", layer: j, bytes: lookPart, label: `跨层前瞻`, detail: `提前跨越 L${j+1} 边界前瞻灌注 ${lookPart.toFixed(1)} MB (${dt.toFixed(1)} μs)` });
+              subT += dt;
+            }
+            group_cursor += sentA;
+            statsDyn.bg_zero += sentA / B_m;
+          }
+          if (winAEnd - subT > 0.05) {
+            statsDyn.idle += (winAEnd - subT);
+            dynSub.push({ start: subT, end: winAEnd, type: "idle", layer: j, label: "空窗余量", detail: `背景已完成，链路干净闲置 ${(winAEnd - subT).toFixed(1)} μs` });
+          }
+        }
+        if (g1 > 0.05) {
+          dynSub.push({ start: winAEnd, end: dispStart, type: "guard", layer: j, label: "排空", detail: `PrioWindow_Enter 排空保护带 g1 = ${g1.toFixed(1)} μs (inflight_bg_bytes -> 0)` });
+          statsDyn.guard += g1;
+        }
+
+        // EP Dispatch
+        const dispEnd = dispStart + T_disp;
+        dynMain.push({ start: dispStart, end: dispEnd, type: "ep_prio", layer: j, label: `L${j+1} Dispatch`, detail: `高优 EP Dispatch 全速独占 (${T_disp.toFixed(1)} μs, 0% 劣化)` });
+        statsDyn.prio += T_disp;
+
+        // Expert GEMM (starts early by ovl_rem if total overlap exceeds single-phase compute)
+        const gemmStart = dispEnd - ovl_rem;
+        const gemmEnd = gemmStart + T_gemm;
+        dynMain.push({ start: gemmStart, end: gemmEnd, type: "gemm", layer: j, label: `L${j+1} GEMM`, detail: `Expert GEMM 计算 (${T_gemm.toFixed(1)} μs)` });
+
+        // EP Combine (SBO early start if ovl_comb > 0)
+        const combStart = gemmEnd - ovl_comb;
+        const combEnd = combStart + T_comb;
+        const winBStart = dispEnd;
+        const winBEnd = Math.max(winBStart, combStart - g2);
+        const winBLen = Math.max(0, winBEnd - winBStart);
+
+        if (ovl_comb > 0.5) {
+          dynMarkers.push({ x: winBEnd, type: "sbo_gate", layer: j, label: "SBO 提前关门", detail: `在首个 signal (t=${combStart.toFixed(1)} μs) 前 ${g2.toFixed(1)} μs 触发 PrioWindow_Enter` });
+        }
+
+        // Opportunistic DMA during Window B
+        if (winBLen > 1e-6) {
+          let subT = winBStart;
+          const maxBytesB = winBLen * B_m;
+          const needRem = Math.max(0, totalTarget - group_cursor);
+          const sentB = Math.min(maxBytesB, needRem);
+          if (sentB > 1e-6) {
+            const curLayerNeed = Math.max(0, prefixTarget[j] - group_cursor);
+            const curPart = Math.min(sentB, curLayerNeed);
+            const lookPart = Math.max(0, sentB - curPart);
+            if (curPart > 1e-6) {
+              const dt = curPart / B_m;
+              dynSub.push({ start: subT, end: subT + dt, type: "bg_zero", layer: j, bytes: curPart, label: `L${j+1} KV 伺机`, detail: `GEMM 空窗全速 B 搬运 ${curPart.toFixed(1)} MB (${Math.ceil(curPart/chunk_mb)} chunks, ${dt.toFixed(1)} μs)` });
+              subT += dt;
+            }
+            if (lookPart > 1e-6) {
+              const dt = lookPart / B_m;
+              dynSub.push({ start: subT, end: subT + dt, type: "bg_lookahead", layer: j, bytes: lookPart, label: `跨层前瞻`, detail: `跨层前瞻灌注后续 Shared 层 ${lookPart.toFixed(1)} MB (${dt.toFixed(1)} μs)` });
+              subT += dt;
+            }
+            group_cursor += sentB;
+            statsDyn.bg_zero += sentB / B_m;
+          }
+          if (winBEnd - subT > 0.05) {
+            statsDyn.idle += (winBEnd - subT);
+            dynSub.push({ start: subT, end: winBEnd, type: "idle", layer: j, label: "空窗余量", detail: `链路干净闲置 ${(winBEnd - subT).toFixed(1)} μs` });
+          }
+        }
+        if (g2 > 0.05) {
+          dynSub.push({ start: winBEnd, end: combStart, type: "guard", layer: j, label: "排空", detail: `SBO 提前关门保护带 g2 = ${g2.toFixed(1)} μs` });
+          statsDyn.guard += g2;
+        }
+
+        // Check physical guard adequacy for collision indicator
+        if (p.T_guard < reqPhysicalGuard - 0.1 && statsDyn.bg_zero > 0) {
+          statsDyn.collision += Math.min(2.5, (reqPhysicalGuard - p.T_guard) * 0.5);
+        }
+
+        dynMain.push({ start: combStart, end: combEnd, type: "ep_prio", layer: j, label: `L${j+1} Combine`, detail: `高优 EP Combine 全速独占 (${T_comb.toFixed(1)} μs, 0% 劣化)` });
+        statsDyn.prio += T_comb;
+
+        t = combEnd;
+
+        // SyncBarrier Prefix Check for layer j
+        const shortage = Math.max(0, prefixTarget[j] - group_cursor);
+        if (shortage > 1e-4) {
+          const flushDur = shortage / B_m;
+          dynMain.push({ start: t, end: t + flushDur, type: "flush", layer: j, label: `Flush 补齐`, detail: `BgTransfer_SyncBarrier(L${j+1}): 缺口 ${shortage.toFixed(1)} MB，以全速 B (斜率 1/B) 同步强刷 ${flushDur.toFixed(1)} μs` });
+          dynSub.push({ start: t, end: t + flushDur, type: "flush", layer: j, bytes: shortage, label: `同步强刷`, detail: `同步流全速补齐 ${shortage.toFixed(1)} MB (${flushDur.toFixed(1)} μs)` });
+          group_cursor += shortage;
+          statsDyn.flush += flushDur;
+          t += flushDur;
+        } else {
+          dynMarkers.push({ x: t, type: "barrier_pass", layer: j, label: `SyncBarrier L${j+1} ✓`, detail: `group_cursor (${group_cursor.toFixed(1)} MB) ≥ prefix[${j+1}] (${prefixTarget[j].toFixed(1)} MB)，零等待穿透！` });
+        }
+      }
+      const dynEnd = t;
+
+      // Static Partitioning DES across M layers
+      const statMain = [];
+      const statSub = [];
+      const statsStat = { prio: 0, bg: 0, idle_prio_lane: 0, idle_bg_lane: 0, stall: 0 };
+      let ts = 0;
+      const fg_s = an.calcStaticFg(p.alpha, p.fgMode);
+      const prio_s_total = an.T_prio_full / p.alpha;
+      const disp_s = 0.5 * prio_s_total;
+      const comb_s = 0.5 * prio_s_total;
+      const ovl_s_total = Math.max(0, p.T_comp + prio_s_total - fg_s);
+      const ovl_s_comb = Math.min(comb_s, ovl_s_total);
+      const ovl_s_disp = Math.max(0, ovl_s_total - ovl_s_comb);
+
+      for (let j = 0; j < p.M; j++) {
+        const lStart = ts;
+        const bgDur = an.calcStaticBg(p.alpha, an.bgLayers[j]);
+        const layerDur = Math.max(fg_s, bgDur);
+
+        // Main lane (alpha * B)
+        statMain.push({ start: lStart, end: lStart + T_attn, type: "attn", layer: j, label: `L${j+1} Attn`, detail: `DP Attention (${T_attn.toFixed(1)} μs)；高优通道 αB 闲置无法借给背景！` });
+        const dStart = lStart + T_attn - ovl_s_disp;
+        const dEnd = dStart + disp_s;
+        statMain.push({ start: dStart, end: dEnd, type: "ep_static", layer: j, label: `Dispatch (αB)`, detail: `高优通信受限于 αB (${(p.alpha*p.B).toFixed(0)} GB/s)，耗时拉长至 ${disp_s.toFixed(1)} μs` });
+        const gStart = dEnd;
+        const gEnd = gStart + T_gemm;
+        statMain.push({ start: gStart, end: gEnd, type: "gemm", layer: j, label: `L${j+1} GEMM`, detail: `Expert GEMM (${T_gemm.toFixed(1)} μs)` });
+        const cStart = gEnd - ovl_s_comb;
+        const cEnd = cStart + comb_s;
+        statMain.push({ start: cStart, end: cEnd, type: "ep_static", layer: j, label: `Combine (αB)`, detail: `高优 Combine 受限于 αB，耗时拉长至 ${comb_s.toFixed(1)} μs` });
+
+        if (bgDur > fg_s + 0.05) {
+          statMain.push({ start: cEnd, end: lStart + layerDur, type: "flush", layer: j, label: `等待背景拖尾`, detail: `静态背景仅分得 (1−α)B (${((1-p.alpha)*p.B).toFixed(0)} GB/s)，前台被迫空等 ${(layerDur - fg_s).toFixed(1)} μs` });
+          statsStat.stall += (layerDur - fg_s);
+        }
+
+        // Sub lane ((1 - alpha) * B)
+        statSub.push({ start: lStart, end: lStart + bgDur, type: "bg_static", layer: j, bytes: an.bgLayers[j], label: `L${j+1} 背景 ((1−α)B)`, detail: `静态通道以 ${((1-p.alpha)*p.B).toFixed(0)} GB/s 慢速搬运 ${an.bgLayers[j].toFixed(1)} MB (${bgDur.toFixed(1)} μs)` });
+        if (fg_s > bgDur + 0.05) {
+          statSub.push({ start: lStart + bgDur, end: lStart + fg_s, type: "idle", layer: j, label: "背景通道闲置", detail: `(1−α)B 通道空转 ${(fg_s - bgDur).toFixed(1)} μs，却无法借给高优 EP` });
+          statsStat.idle_bg_lane += (fg_s - bgDur);
+        }
+
+        statsStat.prio += prio_s_total;
+        statsStat.bg += bgDur;
+        statsStat.idle_prio_lane += Math.max(0, layerDur - prio_s_total);
+        ts += layerDur;
+      }
+      const statEnd = ts;
+
+      // Aggregate physical bandwidth utilization (Static vs Dynamic)
+      const totalBytesMoved = p.M * (p.D_prio + p.D_bg);
+      const bwUtilDyn = dynEnd > 0 ? (totalBytesMoved / (dynEnd * B_m)) * 100 : 0;
+      const bwUtilStat = statEnd > 0 ? (totalBytesMoved / (statEnd * B_m)) * 100 : 0;
+
+      return {
+        dynMain, dynSub, dynMarkers, dynEnd, statsDyn,
+        statMain, statSub, statEnd, statsStat,
+        bwUtilDyn, bwUtilStat
+      };
+    }
+
+    function runClosedLoopDES(p, an) {
+      const steps = 30;
+      const rng = mulberry32(p.seed);
+      const B_m = an.B_m;
+      const chunk_mb = p.chunk_kb / 1024.0;
+      const effJitter = p.simMode === "stochastic" ? Math.max(0.04, p.jitter_cv / 100.0) : (p.jitter_cv / 100.0);
+      const effDeltaSkew = p.simMode === "stochastic" ? Math.max(3.5, p.delta_skew) : p.delta_skew;
+
+      let curGuard = Math.max(2, p.T_guard * 0.65); // Start slightly aggressive to show L3 AIMD convergence
+      if (p.simMode === "deterministic" && p.jitter_cv === 0 && p.delta_skew === 0) {
+        curGuard = p.T_guard;
+      }
+
+      const history = [];
+      let totalCollisions = 0;
+      let totalFlush = 0;
+      let degradedSteps = 0;
+      let lowWindowStreak = 0;
+      let winCollisionBuf = [];
+
+      for (let s = 1; s <= steps; s++) {
+        // Optional shock at steps 12-14 to demonstrate L3 closed-loop adaptation
+        const shockActive = p.shockEnabled && p.simMode === "stochastic" && s >= 12 && s <= 14;
+        const stepSkewBase = effDeltaSkew + (shockActive ? 5.5 : 0);
+        const stepJitterScale = effJitter * (shockActive ? 1.5 : 1.0);
+
+        let groupDynTime = 0;
+        let groupFlush = 0;
+        let groupCollision = 0;
+        let groupUtilIdle = 0;
+        let groupTotalIdle = 0;
+        let groupCursor = 0;
+        let prefix = 0;
+
+        const physMinGuard = 2 * (chunk_mb / B_m) + stepSkewBase * (0.75 + 0.5 * rng());
+        const degraded = lowWindowStreak >= 3;
+
+        for (let j = 0; j < p.M; j++) {
+          const tCompJ = Math.max(30, p.T_comp * (1 + gaussianRand(rng) * stepJitterScale));
+          const tPrioJ = (p.t_lat + p.sigma_skew * an.T_prio_full) * (1 + gaussianRand(rng) * stepJitterScale * 0.35);
+          const tBaseJ = tCompJ + (1 - p.eta) * tPrioJ;
+          const tIdleJ = Math.max(0, tCompJ - p.eta * tPrioJ);
+          const tWinJ = degraded ? 0 : Math.max(0, tIdleJ - curGuard);
+
+          // Chunk-level L1 quantized transfer
+          const maxChunks = Math.floor((tWinJ * B_m) / chunk_mb);
+          const capBytes = degraded ? 0 : maxChunks * chunk_mb;
+
+          prefix += an.bgLayers[j];
+          const remainingGroup = Math.max(0, p.M * p.D_bg - groupCursor);
+          const movedOpportunistic = Math.min(capBytes, remainingGroup);
+          groupCursor += movedOpportunistic;
+
+          // Check physical collision if curGuard < physMinGuard while opportunistic chunks ran
+          let collJ = 0;
+          if (!degraded && movedOpportunistic > 0 && curGuard < physMinGuard) {
+            collJ = (physMinGuard - curGuard) * 0.85;
+          }
+
+          // Prefix SyncBarrier Flush
+          const shortage = Math.max(0, prefix - groupCursor);
+          const flushJ = shortage / B_m;
+          groupCursor += shortage;
+
+          groupDynTime += tBaseJ + collJ + flushJ;
+          groupFlush += flushJ;
+          groupCollision += collJ;
+          groupTotalIdle += tIdleJ;
+          groupUtilIdle += (movedOpportunistic / B_m);
+        }
+
+        if (groupTotalIdle / p.M - curGuard < chunk_mb / B_m) lowWindowStreak++;
+        else lowWindowStreak = 0;
+
+        if (degraded) degradedSteps++;
+        totalCollisions += groupCollision;
+        totalFlush += groupFlush;
+
+        history.push({
+          step: s,
+          guard: curGuard,
+          collision: groupCollision,
+          flush: groupFlush,
+          dynGroupUs: groupDynTime,
+          staticStarGroupUs: an.T_group_static_star,
+          staticCurGroupUs: an.T_group_static_cur,
+          idleUtilPct: groupTotalIdle > 1e-6 ? Math.min(100, (groupUtilIdle / groupTotalIdle) * 100) : 0,
+          shock: shockActive,
+          degraded
+        });
+
+        // L3 Multi-Step AIMD Calibration (every 2 steps)
+        winCollisionBuf.push(groupCollision);
+        if (p.simMode === "stochastic" && s % 2 === 0) {
+          const recentColl = winCollisionBuf.reduce((a, b) => a + b, 0);
+          if (recentColl > 0.2) {
+            curGuard = Math.min(48, curGuard * 1.25 + 1.8);
+          } else if (curGuard > Math.max(2, physMinGuard) + 1.2) {
+            curGuard = Math.max(2, curGuard - 0.7);
+          }
+          winCollisionBuf = [];
+        }
+      }
+
+      const avgDyn = history.reduce((a, h) => a + h.dynGroupUs, 0) / steps;
+      const p99Dyn = [...history].map(h => h.dynGroupUs).sort((a, b) => a - b)[Math.min(steps - 1, Math.floor(steps * 0.95))];
+      const finalGuard = history[steps - 1].guard;
+      const tailCollLast5 = history.slice(-5).reduce((a, h) => a + h.collision, 0) / 5;
+      const avgIdleUtil = history.reduce((a, h) => a + h.idleUtilPct, 0) / steps;
+
+      return { history, avgDyn, p99Dyn, finalGuard, totalCollisions, totalFlush, tailCollLast5, avgIdleUtil, degradedSteps };
+    }
+
+    // =========================================================================
+    // 4. SVG HELPERS & TOOLTIP
+    // =========================================================================
+    const tooltipEl = document.getElementById("tooltip");
+    function showTip(evt, html) {
+      tooltipEl.innerHTML = html;
+      tooltipEl.style.display = "block";
+      const pad = 12;
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      const rect = tooltipEl.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 8) left = evt.clientX - rect.width - pad;
+      if (top + rect.height > window.innerHeight - 8) top = evt.clientY - rect.height - pad;
+      tooltipEl.style.left = Math.max(8, left) + "px";
+      tooltipEl.style.top = Math.max(8, top) + "px";
+    }
+    function hideTip() { tooltipEl.style.display = "none"; }
+
+    function bindSvgTips(container) {
+      container.querySelectorAll("[data-tip]").forEach(el => {
+        el.addEventListener("mouseenter", e => showTip(e, el.getAttribute("data-tip")));
+        el.addEventListener("mousemove", e => showTip(e, el.getAttribute("data-tip")));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    const COLOR_MAP = {
+      attn:         { fill: "var(--chart-2)", label: "DP Attention 计算" },
+      gemm:         { fill: "var(--chart-4)", label: "Expert GEMM 计算" },
+      ep_prio:      { fill: "var(--chart-1)", label: "高优 EP 全速独占 (B)" },
+      ep_static:    { fill: "var(--chart-5)", label: "静态受限高优 EP (αB)" },
+      bg_zero:      { fill: "var(--success)", label: "空窗全速背景搬运 (B)" },
+      bg_lookahead: { fill: "var(--chart-3)", label: "跨层前瞻预取 (Lookahead)" },
+      bg_static:    { fill: "var(--chart-6)", label: "静态慢速背景 ((1−α)B)" },
+      guard:        { fill: "var(--warning)", label: "排空保护带 (guard_ticks)" },
+      flush:        { fill: "var(--error)",   label: "Flush 补齐 / 拖尾等待" },
+      idle:         { fill: "url(#idleHatch)", label: "链路闲置" }
+    };
+
+    // =========================================================================
+    // 5. RENDERING: KPI, BANNER, AND 5 VISUALIZATION PANELS
+    // =========================================================================
+    function renderKPIs(p, an, gantt) {
+      const fmtSpd = v => (v >= 0 ? `+${v.toFixed(1)}%` : `${v.toFixed(1)}%`);
+      const kpiHtml = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>vs 当前静态 (α = ${p.alpha.toFixed(2)})</span>
+            <span class="font-mono tabular-nums">${(an.T_group_dyn/1000).toFixed(3)} ms</span>
+          </div>
+          <div class="text-xl font-bold tabular-nums ${an.speedup_vs_cur >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">
+            ${fmtSpd(an.speedup_vs_cur)}
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+            静态 ${(an.T_group_static_cur/1000).toFixed(3)} ms · ${an.lat_save_cur >= 0 ? '省' : '慢'} ${Math.abs(an.lat_save_cur).toFixed(1)} μs / 组
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>vs 上帝视角最优 α*</span>
+            <span class="font-mono tabular-nums font-semibold text-[var(--primary)]">α* = ${an.alpha_star.toFixed(4)}</span>
+          </div>
+          <div class="text-xl font-bold tabular-nums ${an.speedup_vs_star >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">
+            ${fmtSpd(an.speedup_vs_star)}
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+            静态极限 ${an.staticAtStar.total.toFixed(1)} μs vs 动态 ${an.T_total_dyn.toFixed(1)} μs/层
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>M1 阶段占空比与等效带宽</span>
+            <span class="font-mono tabular-nums">${an.inst_bw_ratio.toFixed(1)}× 瞬时</span>
+          </div>
+          <div class="text-xl font-bold tabular-nums ${an.m1_wins ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">
+            γ_net ${(an.gamma_eff_net * 100).toFixed(1)}%
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+            等效 ${an.B_bg_dyn_eq.toFixed(0)} GB/s ${an.m1_wins ? '>' : '≤'} 静态 ${an.B_bg_static.toFixed(0)} GB/s (1−α=${((1-p.alpha)*100).toFixed(0)}%)
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>静态 EP 吞吐影响 (σ=${p.sigma_skew.toFixed(2)})</span>
+            <span class="font-mono tabular-nums">动态 0% 劣化</span>
+          </div>
+          <div class="text-xl font-bold tabular-nums text-[var(--foreground)]">
+            ${(an.epAtCur.retain_fixed * 100).toFixed(1)}% 保留
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+            EP 通信膨胀 ${an.epAtCur.inflation.toFixed(2)}× · 有效带宽利用率 ${gantt.bwUtilDyn.toFixed(0)}% vs ${gantt.bwUtilStat.toFixed(0)}%
+          </div>
+        </div>
+      `;
+      document.getElementById("kpi-grid").innerHTML = kpiHtml;
+
+      const toneVar = an.zoneTone === "success" ? "var(--success)" : an.zoneTone === "error" ? "var(--error)" : "var(--primary)";
+      document.getElementById("zone-banner").innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${toneVar}"></span>
+          <span class="font-semibold text-[var(--foreground)]">${an.zoneTitle}</span>
+          <span class="text-[var(--muted-foreground)] hidden sm:inline">—</span>
+          <span class="text-[var(--muted-foreground)]">${an.zoneDesc}</span>
+        </div>
+        <div class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">
+          T_base=${an.T_base.toFixed(1)} μs · T_win=${an.T_win_dyn.toFixed(1)} μs · D_bg,max=${an.D_bg_max_dyn.toFixed(1)} MB
+        </div>
+      `;
+    }
+
+    function renderGanttPanel(p, an, gantt) {
+      const isSingle = state.ganttScope === "layer";
+      const scopeMaxT = isSingle
+        ? Math.max(
+            gantt.dynMain.filter(b => b.layer === 0).reduce((m, b) => Math.max(m, b.end), 0),
+            gantt.statMain.filter(b => b.layer === 0).reduce((m, b) => Math.max(m, b.end), 0),
+            gantt.statSub.filter(b => b.layer === 0).reduce((m, b) => Math.max(m, b.end), 0)
+          )
+        : Math.max(gantt.dynEnd, gantt.statEnd);
+
+      const dynMain = isSingle ? gantt.dynMain.filter(b => b.layer === 0) : gantt.dynMain;
+      const dynSub = isSingle ? gantt.dynSub.filter(b => b.layer === 0) : gantt.dynSub;
+      const dynMarks = isSingle ? gantt.dynMarkers.filter(b => b.layer === 0) : gantt.dynMarkers;
+      const statMain = isSingle ? gantt.statMain.filter(b => b.layer === 0) : gantt.statMain;
+      const statSub = isSingle ? gantt.statSub.filter(b => b.layer === 0) : gantt.statSub;
+
+      document.getElementById("gantt-subtitle").textContent = isSingle
+        ? `当前展示第 1 个 Shared 层微秒级事件流（总视野 ${scopeMaxT.toFixed(1)} μs）；悬停色块可查精确起止时刻与字节数`
+        : `当前展示完整 Index Share 组（M = ${p.M} 层，总视野 ${scopeMaxT.toFixed(1)} μs），含跨层前瞻与每层 SyncBarrier 强刷`;
+
+      const legKeys = ["attn", "gemm", "ep_prio", "ep_static", "bg_zero", "bg_lookahead", "bg_static", "guard", "flush", "idle"];
+      document.getElementById("gantt-legend").innerHTML = legKeys.map(k => {
+        const swatch = k === "idle"
+          ? `<span class="inline-block w-3 h-3 rounded-sm border border-[var(--border)]" style="background:repeating-linear-gradient(45deg,transparent,transparent 2px,var(--border) 2px,var(--border) 4px)"></span>`
+          : `<span class="inline-block w-3 h-3 rounded-sm" style="background:${COLOR_MAP[k].fill}"></span>`;
+        return `<span class="inline-flex items-center gap-1.5">${swatch}<span>${COLOR_MAP[k].label}</span></span>`;
+      }).join("");
+
+      const W = 940, H = 310;
+      const padL = 136, padR = 24, padT = 26, padB = 34;
+      const plotW = W - padL - padR;
+      const maxT = Math.max(10, scopeMaxT * 1.04);
+      const sx = t => padL + (t / maxT) * plotW;
+
+      // Nice time ticks
+      const tickCount = 6;
+      const rawStep = maxT / tickCount;
+      const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const niceStep = [1, 2, 2.5, 5, 10].find(m => m * mag >= rawStep) * mag;
+      let ticksSvg = "";
+      for (let tv = 0; tv <= maxT + 1e-6; tv += niceStep) {
+        const x = sx(tv);
+        ticksSvg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>`;
+        ticksSvg += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${tv.toFixed(0)} μs</text>`;
+      }
+
+      const lanes = [
+        { y: 42,  h: 34, title: "静态 · 主流 (αB)",   blocks: statMain },
+        { y: 84,  h: 28, title: "静态 · 背景 (1−α)B", blocks: statSub },
+        { y: 158, h: 34, title: "Runtime · 主流 (B)", blocks: dynMain },
+        { y: 200, h: 30, title: "Runtime · DMA (B)",  blocks: dynSub }
+      ];
+
+      let blocksSvg = "";
+      // Group separator header labels
+      blocksSvg += `<text x="12" y="34" fill="var(--muted-foreground)" font-size="12" font-weight="600">A. 静态带宽分割 (α=${p.alpha.toFixed(2)})</text>`;
+      blocksSvg += `<line x1="12" y1="130" x2="${W - padR}" y2="130" stroke="var(--border)" stroke-width="1"/>`;
+      blocksSvg += `<text x="12" y="150" fill="var(--primary)" font-size="12" font-weight="600">B. 纯 Runtime 细粒度动态编排 (满速 B=${p.B} GB/s)</text>`;
+
+      lanes.forEach(lane => {
+        blocksSvg += `<rect x="${padL}" y="${lane.y}" width="${plotW}" height="${lane.h}" rx="4" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>`;
+        blocksSvg += `<text x="${padL - 8}" y="${lane.y + lane.h / 2 + 4}" text-anchor="end" fill="var(--foreground)" font-size="12">${lane.title}</text>`;
+        lane.blocks.forEach(b => {
+          const x1 = sx(b.start);
+          const w = Math.max(1.5, sx(b.end) - x1);
+          const col = COLOR_MAP[b.type] ? COLOR_MAP[b.type].fill : "var(--primary)";
+          const tip = escHtml(`<b>${b.label}</b><br/>时间: ${b.start.toFixed(1)} → ${b.end.toFixed(1)} μs (${(b.end - b.start).toFixed(1)} μs)<br/>${b.detail}`);
+          blocksSvg += `<rect class="gantt-block" data-tip="${tip}" x="${x1.toFixed(1)}" y="${lane.y + 2}" width="${w.toFixed(1)}" height="${lane.h - 4}" rx="3" fill="${col}" fill-opacity="${b.type === 'idle' ? 0.9 : 0.88}" stroke="var(--card)" stroke-width="0.7"/>`;
+          if (w >= 54 && b.type !== "idle") {
+            blocksSvg += `<text x="${(x1 + w / 2).toFixed(1)}" y="${lane.y + lane.h / 2 + 4}" text-anchor="middle" fill="#ffffff" font-size="12" pointer-events="none">${b.label.length > 10 ? b.label.slice(0, 9) + "…" : b.label}</text>`;
+          }
+        });
+      });
+
+      // Dynamic markers (SBO early gate & SyncBarrier pass)
+      dynMarks.forEach(m => {
+        const x = sx(m.x);
+        const tip = escHtml(`<b>${m.label}</b><br/>时刻: ${m.x.toFixed(1)} μs<br/>${m.detail}`);
+        if (m.type === "sbo_gate") {
+          blocksSvg += `<line x1="${x.toFixed(1)}" y1="154" x2="${x.toFixed(1)}" y2="234" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4,2" data-tip="${tip}"/>`;
+          blocksSvg += `<circle cx="${x.toFixed(1)}" cy="154" r="3.5" fill="var(--warning)" data-tip="${tip}"/>`;
+        } else if (m.type === "barrier_pass") {
+          blocksSvg += `<line x1="${x.toFixed(1)}" y1="154" x2="${x.toFixed(1)}" y2="236" stroke="var(--success)" stroke-width="1.5" stroke-dasharray="2,2" data-tip="${tip}"/>`;
+          blocksSvg += `<circle cx="${x.toFixed(1)}" cy="236" r="4" fill="var(--success)" data-tip="${tip}"/>`;
+        }
+      });
+
+      // End time callout arrows
+      const statFinish = isSingle ? Math.max(an.staticAtCur.fg, an.staticAtCur.bg) : gantt.statEnd;
+      const dynFinish = isSingle ? (dynMain.length ? dynMain[dynMain.length - 1].end : an.T_total_dyn) : gantt.dynEnd;
+      blocksSvg += `<line x1="${sx(statFinish).toFixed(1)}" y1="38" x2="${sx(statFinish).toFixed(1)}" y2="116" stroke="var(--error)" stroke-width="1.8"/>`;
+      blocksSvg += `<text x="${Math.min(W - 8, sx(statFinish) + 4).toFixed(1)}" y="36" fill="var(--error)" font-size="12" font-weight="600">${statFinish.toFixed(1)} μs</text>`;
+      blocksSvg += `<line x1="${sx(dynFinish).toFixed(1)}" y1="154" x2="${sx(dynFinish).toFixed(1)}" y2="236" stroke="var(--success)" stroke-width="1.8"/>`;
+      blocksSvg += `<text x="${Math.min(W - 8, sx(dynFinish) + 4).toFixed(1)}" y="252" fill="var(--success)" font-size="12" font-weight="600">Runtime 完成: ${dynFinish.toFixed(1)} μs</text>`;
+
+      const svg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[740px] h-auto block">
+          <defs>
+            <pattern id="idleHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted-foreground)" stroke-opacity="0.35" stroke-width="2" />
+            </pattern>
+          </defs>
+          ${ticksSvg}
+          ${blocksSvg}
+        </svg>
+      `;
+      const wrap = document.getElementById("gantt-svg-wrap");
+      wrap.innerHTML = svg;
+      bindSvgTips(wrap);
+
+      // Physical link time breakdown bars (DES measured)
+      const sd = gantt.statsDyn;
+      const totD = Math.max(1e-6, sd.prio + sd.guard + sd.bg_zero + sd.flush + sd.idle);
+      const pct = v => (v / totD * 100);
+      const segs = [
+        { name: "高优 EP 全速", val: sd.prio, p: pct(sd.prio), col: "var(--chart-1)" },
+        { name: "空窗有效填充 (零惩罚)", val: sd.bg_zero, p: pct(sd.bg_zero), col: "var(--success)" },
+        { name: "排空保护带税", val: sd.guard, p: pct(sd.guard), col: "var(--warning)" },
+        { name: "Flush 同步补齐", val: sd.flush, p: pct(sd.flush), col: "var(--error)" },
+        { name: "剩余干净闲置", val: sd.idle, p: pct(sd.idle), col: "var(--border)" }
+      ];
+      const measuredIdleFill = (sd.bg_zero + sd.idle) > 1e-6 ? (sd.bg_zero / (sd.bg_zero + sd.idle) * 100) : 0;
+
+      document.getElementById("gantt-breakdown").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between text-xs gap-2">
+          <span class="font-medium text-[var(--foreground)]">DES 实测物理链路时间占比（Runtime 组级总长 ${gantt.dynEnd.toFixed(1)} μs）</span>
+          <span class="text-[var(--muted-foreground)] tabular-nums">
+            理论有效空窗 γ_eff = ${(an.gamma_eff*100).toFixed(1)}% · 净空窗有效利用率 = <b>${measuredIdleFill.toFixed(1)}%</b> · 总带宽利用率 <b>${gantt.bwUtilDyn.toFixed(1)}%</b> (静态仅 ${gantt.bwUtilStat.toFixed(1)}%)
+          </span>
+        </div>
+        <div class="w-full h-3.5 rounded-full overflow-hidden flex border border-[var(--border)]">
+          ${segs.map(s => s.p > 0.2 ? `<div style="width:${s.p.toFixed(2)}%;background:${s.col}" title="${s.name}: ${s.val.toFixed(1)} μs (${s.p.toFixed(1)}%)"></div>` : "").join("")}
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)] tabular-nums">
+          ${segs.map(s => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${s.col}"></span>${s.name}: ${s.val.toFixed(1)} μs (${s.p.toFixed(1)}%)</span>`).join("")}
+        </div>
+      `;
+    }
+
+    function renderAlphaPanel(p, an) {
+      document.getElementById("alpha-subtitle").textContent =
+        `扫描 α ∈ [0.05, 0.95] 对比静态前台 T_fg(α)、静态背景 T_bg(α) 与 Runtime 动态基准 (${an.T_total_dyn.toFixed(1)} μs/层)`;
+      document.getElementById("alpha-formula-badge").textContent =
+        `α* = ${an.alpha_star.toFixed(4)} → T_static(α*) = ${an.staticAtStar.total.toFixed(2)} μs`;
+      document.getElementById("matrix-unit-note").textContent =
+        `当前口径: ${p.fgMode === "v12" ? "V12 标准公式" : "物理 Roofline 截断"} · M = ${p.M} 层`;
+
+      // Build sweep curve data
+      const pts = [];
+      for (let i = 5; i <= 95; i += 1) {
+        const a = i / 100;
+        const cur = an.calcStaticLayer(a, p.fgMode);
+        const roof = an.calcStaticLayer(a, "roofline");
+        pts.push({ a, fg: cur.fg, bg: cur.bg, tot: cur.total, roofTot: roof.total });
+      }
+      const capY = Math.min(Math.max(an.staticAtStar.total * 2.8, an.T_total_dyn * 3.0, 500), 2200);
+      const W = 880, H = 300;
+      const padL = 64, padR = 28, padT = 22, padB = 40;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = a => padL + ((a - 0.05) / 0.90) * plotW;
+      const sy = v => padT + plotH - (Math.min(v, capY) / capY) * plotH;
+
+      const pathOf = getter => pts.map((pt, idx) => `${idx === 0 ? "M" : "L"}${sx(pt.a).toFixed(1)},${sy(getter(pt)).toFixed(1)}`).join(" ");
+
+      // Shaded gain polygon between static total and dynamic line where static > dyn
+      const gainPoly = pts.map(pt => `${sx(pt.a).toFixed(1)},${sy(Math.max(pt.tot, an.T_total_dyn)).toFixed(1)}`).join(" ")
+        + " " + [...pts].reverse().map(pt => `${sx(pt.a).toFixed(1)},${sy(an.T_total_dyn).toFixed(1)}`).join(" ");
+
+      let gridSvg = "";
+      for (let k = 0; k <= 5; k++) {
+        const yv = (capY * k) / 5;
+        const y = sy(yv);
+        gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        gridSvg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${yv.toFixed(0)}</text>`;
+      }
+      for (let a = 0.1; a <= 0.901; a += 0.1) {
+        const x = sx(a);
+        gridSvg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        gridSvg += `<text x="${x.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${a.toFixed(1)}</text>`;
+      }
+
+      const xStar = sx(an.alpha_star);
+      const yStar = sy(an.staticAtStar.total);
+      const xCur = sx(p.alpha);
+      const yCur = sy(an.staticAtCur.total);
+      const yDyn = sy(an.T_total_dyn);
+
+      let critSvg = "";
+      if (an.alpha_crit >= 0.06 && an.alpha_crit <= 0.94) {
+        const xc = sx(an.alpha_crit);
+        critSvg = `<line x1="${xc.toFixed(1)}" y1="${padT}" x2="${xc.toFixed(1)}" y2="${H - padB}" stroke="var(--warning)" stroke-dasharray="4,3" stroke-width="1.2"/>
+                   <text x="${(xc + 4).toFixed(1)}" y="${padT + 14}" fill="var(--warning)" font-size="12">α_crit=${an.alpha_crit.toFixed(2)}</text>`;
+      }
+
+      const svg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[680px] h-auto block">
+          ${gridSvg}
+          <polygon points="${gainPoly}" fill="var(--success)" fill-opacity="0.10"/>
+          <path d="${pathOf(pt => pt.fg)}" fill="none" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="5,3"/>
+          <path d="${pathOf(pt => pt.bg)}" fill="none" stroke="var(--chart-4)" stroke-width="1.6" stroke-dasharray="5,3"/>
+          ${p.fgMode === "v12" ? `<path d="${pathOf(pt => pt.roofTot)}" fill="none" stroke="var(--warning)" stroke-width="1.4" stroke-dasharray="2,3" opacity="0.8"/>` : ""}
+          <path d="${pathOf(pt => pt.tot)}" fill="none" stroke="var(--error)" stroke-width="2.4"/>
+          <line x1="${padL}" y1="${yDyn.toFixed(1)}" x2="${W - padR}" y2="${yDyn.toFixed(1)}" stroke="var(--success)" stroke-width="2.4"/>
+          ${critSvg}
+          <line x1="${xStar.toFixed(1)}" y1="${padT}" x2="${xStar.toFixed(1)}" y2="${H - padB}" stroke="var(--primary)" stroke-dasharray="4,3" stroke-width="1.5"/>
+          <circle cx="${xStar.toFixed(1)}" cy="${yStar.toFixed(1)}" r="5" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5"
+            data-tip="${escHtml(`<b>全局最优分割交点 α* = ${an.alpha_star.toFixed(4)}</b><br/>静态最佳单层耗时: ${an.staticAtStar.total.toFixed(2)} μs<br/>Runtime 动态耗时: ${an.T_total_dyn.toFixed(2)} μs<br/>相对提速: ${an.speedup_vs_star >= 0 ? '+' : ''}${an.speedup_vs_star.toFixed(1)}%`)}"/>
+          <text x="${Math.min(W - 150, xStar + 6).toFixed(1)}" y="${Math.max(padT + 14, yStar - 10).toFixed(1)}" fill="var(--primary)" font-size="12" font-weight="600">α*=${an.alpha_star.toFixed(3)} (${an.staticAtStar.total.toFixed(1)} μs)</text>
+          <circle cx="${xCur.toFixed(1)}" cy="${yCur.toFixed(1)}" r="5" fill="var(--error)" stroke="var(--card)" stroke-width="1.5"
+            data-tip="${escHtml(`<b>当前静态 α = ${p.alpha.toFixed(2)}</b><br/>静态单层耗时: ${an.staticAtCur.total.toFixed(1)} μs<br/>T_fg=${an.staticAtCur.fg.toFixed(1)} μs, T_bg=${an.staticAtCur.bg.toFixed(1)} μs`)}"/>
+          <text x="${padL + 8}" y="${Math.max(padT + 14, yDyn - 6).toFixed(1)}" fill="var(--success)" font-size="12" font-weight="600">Runtime 动态: ${an.T_total_dyn.toFixed(1)} μs/层</text>
+          <text x="${W / 2}" y="${H - 2}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">静态分割高优占比 α</text>
+          <text x="16" y="${H / 2}" text-anchor="middle" transform="rotate(-90 16 ${H / 2})" fill="var(--muted-foreground)" font-size="12">单层耗时 (μs)</text>
+          <!-- Legend -->
+          <g transform="translate(${W - 355}, ${padT + 4})">
+            <rect x="0" y="0" width="322" height="24" rx="4" fill="var(--card)" fill-opacity="0.9" stroke="var(--border)"/>
+            <line x1="8" y1="12" x2="24" y2="12" stroke="var(--error)" stroke-width="2.4"/><text x="28" y="16" fill="var(--foreground)" font-size="12">静态总耗时</text>
+            <line x1="98" y1="12" x2="114" y2="12" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="4,2"/><text x="118" y="16" fill="var(--muted-foreground)" font-size="12">T_fg</text>
+            <line x1="154" y1="12" x2="170" y2="12" stroke="var(--chart-4)" stroke-width="1.6" stroke-dasharray="4,2"/><text x="174" y="16" fill="var(--muted-foreground)" font-size="12">T_bg</text>
+            <line x1="210" y1="12" x2="226" y2="12" stroke="var(--success)" stroke-width="2.4"/><text x="230" y="16" fill="var(--foreground)" font-size="12">Runtime 动态</text>
+          </g>
+        </svg>
+      `;
+      const wrap = document.getElementById("alpha-svg-wrap");
+      wrap.innerHTML = svg;
+      bindSvgTips(wrap);
+
+      // Build full alpha verification matrix including exact alpha*
+      const stdAlphas = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90];
+      const rows = stdAlphas.map(a => ({ a, isStar: false, isCur: Math.abs(a - p.alpha) < 0.006 }));
+      if (!rows.some(r => Math.abs(r.a - an.alpha_star) < 0.004)) {
+        rows.push({ a: an.alpha_star, isStar: true, isCur: Math.abs(an.alpha_star - p.alpha) < 0.006 });
+      } else {
+        rows.find(r => Math.abs(r.a - an.alpha_star) < 0.004).isStar = true;
+      }
+      rows.sort((x, y) => x.a - y.a);
+
+      const tbody = document.getElementById("alpha-matrix-body");
+      tbody.innerHTML = rows.map(r => {
+        const s = an.calcStaticLayer(r.a, p.fgMode);
+        const grpS = an.calcStaticGroup(r.a, p.fgMode);
+        const spd = ((grpS / an.T_group_dyn) - 1) * 100;
+        const tag = r.isStar ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px]">α* 最优</span>`
+          : Math.abs(r.a - 0.5) < 0.001 ? `<span class="ml-1 text-[var(--muted-foreground)]">(均衡)</span>`
+          : Math.abs(r.a - 0.8) < 0.001 ? `<span class="ml-1 text-[var(--muted-foreground)]">(保高优)</span>` : "";
+        const rowBg = r.isStar ? "bg-[var(--background)] font-semibold" : "";
+        return `
+          <tr class="${rowBg}">
+            <td class="px-3 py-2">${r.isStar ? r.a.toFixed(4) : r.a.toFixed(2)}${tag}</td>
+            <td class="px-3 py-2">${s.prio.toFixed(1)} μs</td>
+            <td class="px-3 py-2">${s.fg.toFixed(1)} μs</td>
+            <td class="px-3 py-2">${s.bg.toFixed(1)} μs</td>
+            <td class="px-3 py-2">${s.total.toFixed(1)} μs</td>
+            <td class="px-3 py-2 text-[var(--success)] font-medium">${an.T_total_dyn.toFixed(1)} μs</td>
+            <td class="px-3 py-2">${(grpS/1000).toFixed(3)} ms vs ${(an.T_group_dyn/1000).toFixed(3)} ms</td>
+            <td class="px-3 py-2 font-semibold ${spd >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${spd >= 0 ? '+' : ''}${spd.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderSlopeAndNCPanel(p, an) {
+      // Left: Load-Stress Slope (D_bg sweep 0..200 MB)
+      document.getElementById("slope-subtitle").textContent =
+        `动态超载斜率 1/B = ${an.slope_dyn.toFixed(2)} μs/MB vs 静态 (α=${p.alpha.toFixed(2)}) 斜率 1/[(1−α)B] = ${an.slope_static.toFixed(2)} μs/MB（恶化速度 ${an.slope_ratio.toFixed(1)}×）`;
+
+      const maxDbg = Math.max(150, p.D_bg * 1.45);
+      const pts = [];
+      for (let d = 0; d <= maxDbg; d += maxDbg / 60) {
+        const tDyn = an.T_base + Math.max(0, d - an.D_bg_max_dyn) / an.B_m;
+        const tCur = Math.max(an.calcStaticFg(p.alpha, p.fgMode), d / ((1 - p.alpha) * an.B_m));
+        const t50 = Math.max(an.calcStaticFg(0.5, p.fgMode), d / (0.5 * an.B_m));
+        const t80 = Math.max(an.calcStaticFg(0.8, p.fgMode), d / (0.2 * an.B_m));
+        pts.push({ d, tDyn, tCur, t50, t80 });
+      }
+      const capY = Math.min(Math.max(pts[pts.length - 1].tCur * 1.05, pts[pts.length - 1].tDyn * 1.6, 500), 2200);
+      const W = 460, H = 290, padL = 58, padR = 18, padT = 20, padB = 38;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = d => padL + (d / maxDbg) * plotW;
+      const sy = v => padT + plotH - (Math.min(v, capY) / capY) * plotH;
+      const pStr = fn => pts.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.d).toFixed(1)},${sy(fn(pt)).toFixed(1)}`).join(" ");
+
+      let g1 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = (capY * k) / 4;
+        g1 += `<line x1="${padL}" y1="${sy(yv).toFixed(1)}" x2="${W - padR}" y2="${sy(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g1 += `<text x="${padL - 6}" y="${(sy(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${yv.toFixed(0)}</text>`;
+      }
+      for (let k = 0; k <= 4; k++) {
+        const xv = (maxDbg * k) / 4;
+        g1 += `<text x="${sx(xv).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${xv.toFixed(0)} MB</text>`;
+      }
+      const xMaxDyn = sx(Math.min(maxDbg, an.D_bg_max_dyn));
+      const xCurD = sx(p.D_bg);
+
+      const slopeSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g1}
+          <rect x="${padL}" y="${padT}" width="${Math.max(0, xMaxDyn - padL).toFixed(1)}" height="${plotH}" fill="var(--success)" fill-opacity="0.08"/>
+          <path d="${pStr(pt => pt.t80)}" fill="none" stroke="var(--chart-5)" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <path d="${pStr(pt => pt.t50)}" fill="none" stroke="var(--chart-4)" stroke-width="1.4" stroke-dasharray="4,3"/>
+          <path d="${pStr(pt => pt.tCur)}" fill="none" stroke="var(--error)" stroke-width="2.3"/>
+          <path d="${pStr(pt => pt.tDyn)}" fill="none" stroke="var(--success)" stroke-width="2.5"/>
+          <line x1="${xMaxDyn.toFixed(1)}" y1="${padT}" x2="${xMaxDyn.toFixed(1)}" y2="${H - padB}" stroke="var(--success)" stroke-dasharray="3,3"/>
+          <text x="${Math.min(W - 110, xMaxDyn + 4).toFixed(1)}" y="${padT + 14}" fill="var(--success)" font-size="12">上限 ${an.D_bg_max_dyn.toFixed(0)} MB</text>
+          <line x1="${xCurD.toFixed(1)}" y1="${padT}" x2="${xCurD.toFixed(1)}" y2="${H - padB}" stroke="var(--primary)" stroke-dasharray="2,2"/>
+          <circle cx="${xCurD.toFixed(1)}" cy="${sy(an.T_total_dyn).toFixed(1)}" r="4.5" fill="var(--success)" stroke="var(--card)" stroke-width="1.5"
+            data-tip="${escHtml(`<b>当前 D_bg = ${p.D_bg} MB</b><br/>Runtime 动态: ${an.T_total_dyn.toFixed(1)} μs<br/>静态 (α=${p.alpha.toFixed(2)}): ${an.staticAtCur.total.toFixed(1)} μs`)}"/>
+          <circle cx="${xCurD.toFixed(1)}" cy="${sy(an.staticAtCur.total).toFixed(1)}" r="4.5" fill="var(--error)" stroke="var(--card)" stroke-width="1.5"/>
+          <text x="${padL + 6}" y="${H - padB - 6}" fill="var(--muted-foreground)" font-size="12">绿: Runtime (1/B) · 红: 当前 α · 虚线: α=0.5 / 0.8</text>
+        </svg>
+      `;
+      const sWrap = document.getElementById("slope-svg-wrap");
+      sWrap.innerHTML = slopeSvg;
+      bindSvgTips(sWrap);
+
+      // Right: M3 Network Calculus Service Curves (2.5 cycles)
+      document.getElementById("nc-subtitle").textContent =
+        `最坏相位交叉边界 D_crit = ${an.nc_D_crit.toFixed(1)} MB（t_cross = ${an.nc_t_cross.toFixed(1)} μs）；超过该阈值或跨完整周期即永久压制`;
+
+      const T_horizon = Math.max(an.T_base * 2.5, an.nc_t_cross * 1.35);
+      const ncPts = [];
+      const steps = 160;
+      let maxBytes = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = (T_horizon * i) / steps;
+        const bStat = (1 - p.alpha) * an.B_m * t;
+        // Worst-case periodic stair-step service curve: starts at EP block [0, T_block], then ramp at B_m during T_win_dyn
+        const cycleLen = Math.max(1e-6, an.T_base);
+        const fullCycles = Math.floor(t / cycleLen);
+        const rem = t - fullCycles * cycleLen;
+        const blockLen = Math.min(cycleLen, an.T_prio_full + p.T_guard);
+        const activeRem = Math.max(0, rem - blockLen);
+        const bDyn = (fullCycles * an.T_win_dyn + activeRem) * an.B_m;
+        maxBytes = Math.max(maxBytes, bStat, bDyn);
+        ncPts.push({ t, bStat, bDyn });
+      }
+      const capB = Math.max(20, maxBytes * 1.1);
+      const sx2 = t => padL + (t / T_horizon) * plotW;
+      const sy2 = b => padT + plotH - (b / capB) * plotH;
+      const p2 = fn => ncPts.map((pt, i) => `${i === 0 ? "M" : "L"}${sx2(pt.t).toFixed(1)},${sy2(fn(pt)).toFixed(1)}`).join(" ");
+
+      let g2 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = (capB * k) / 4;
+        g2 += `<line x1="${padL}" y1="${sy2(yv).toFixed(1)}" x2="${W - padR}" y2="${sy2(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g2 += `<text x="${padL - 6}" y="${(sy2(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${yv.toFixed(0)}M</text>`;
+      }
+      for (let k = 0; k <= 4; k++) {
+        const xv = (T_horizon * k) / 4;
+        g2 += `<text x="${sx2(xv).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${xv.toFixed(0)} μs</text>`;
+      }
+
+      const xCross = sx2(Math.min(T_horizon, an.nc_t_cross));
+      const yCross = sy2(Math.min(capB, an.nc_D_crit));
+
+      const ncSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g2}
+          <path d="${p2(pt => pt.bStat)}" fill="none" stroke="var(--error)" stroke-width="2.1" stroke-dasharray="5,3"/>
+          <path d="${p2(pt => pt.bDyn)}" fill="none" stroke="var(--success)" stroke-width="2.5"/>
+          ${an.nc_t_cross <= T_horizon && an.nc_D_crit <= capB ? `
+            <circle cx="${xCross.toFixed(1)}" cy="${yCross.toFixed(1)}" r="5" fill="var(--warning)" stroke="var(--card)" stroke-width="1.5"
+              data-tip="${escHtml(`<b>网络演算最坏相位交叉点</b><br/>t_cross = ${an.nc_t_cross.toFixed(1)} μs<br/>D_crit = ${an.nc_D_crit.toFixed(1)} MB<br/>仅当单次突发 < D_crit 且恰好撞上 EP 脉冲起点时静态短暂领先`)}"/>
+            <text x="${Math.min(W - 135, xCross + 6).toFixed(1)}" y="${Math.max(padT + 14, yCross - 8).toFixed(1)}" fill="var(--warning)" font-size="12" font-weight="600">D_crit=${an.nc_D_crit.toFixed(1)} MB</text>
+          ` : ""}
+          <text x="${padL + 6}" y="${padT + 14}" fill="var(--success)" font-size="12" font-weight="600">实线: β_dyn(t) (阶梯满速 B)</text>
+          <text x="${padL + 6}" y="${padT + 30}" fill="var(--error)" font-size="12">虚线: β_static(t) (连续 (1−α)B)</text>
+        </svg>
+      `;
+      const nWrap = document.getElementById("nc-svg-wrap");
+      nWrap.innerHTML = ncSvg;
+      bindSvgTips(nWrap);
+
+      // M1 + M3 takeaway cards
+      document.getElementById("m1-m3-summary").innerHTML = `
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">M1 阶段占空比判据（DP Attention + EP）</div>
+          <div class="text-[var(--muted-foreground)]">
+            空窗瞬时带宽为静态的 <b class="text-[var(--foreground)]">${an.inst_bw_ratio.toFixed(2)}×</b>；扣除保护带后全周期等效背景带宽 <b class="${an.m1_wins ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${an.B_bg_dyn_eq.toFixed(1)} GB/s</b> ${an.m1_wins ? '严格高于' : '低于'}静态 <b class="text-[var(--foreground)]">${an.B_bg_static.toFixed(1)} GB/s</b>。
+          </div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">M2 重载斜率剪刀差</div>
+          <div class="text-[var(--muted-foreground)]">
+            背景每多搬运 10 MB，Runtime 最多增加 <b class="text-[var(--success)]">${(10 * an.slope_dyn).toFixed(1)} μs</b>，而静态 (α=${p.alpha.toFixed(2)}) 需增加 <b class="text-[var(--error)]">${(10 * an.slope_static).toFixed(1)} μs</b>，负载越重优势越放大。
+          </div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">M3 严谨边界（何时不“永远更好”）</div>
+          <div class="text-[var(--muted-foreground)]">
+            仅当极小块 <b class="text-[var(--foreground)]">D_bg &lt; ${an.nc_D_crit.toFixed(1)} MB</b> 且最坏相位直撞 EP 起点，或 TBO 将净空窗压至 <b class="text-[var(--foreground)]">&lt; ${((1-p.alpha)*100).toFixed(0)}%</b> 时，静态才存在局部优势。
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEpPanel(p, an) {
+      document.getElementById("ep-subtitle").textContent =
+        `综合刻画 Overlap 溢出拐点 α_crit = ${an.alpha_crit.toFixed(3)}、热点专家路由偏斜 σ_skew = ${p.sigma_skew.toFixed(2)}×、固定延迟 T_lat = ${p.t_lat} μs 及 TPOT SLO 降 Batch 反噬`;
+
+      const pts = [];
+      for (let i = 10; i <= 95; i += 2) {
+        const a = i / 100;
+        pts.push({ a, ...an.calcEpMetrics(a) });
+      }
+      const W = 460, H = 270, padL = 54, padR = 18, padT = 20, padB = 38;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = a => padL + ((a - 0.10) / 0.85) * plotW;
+
+      // Chart 1: EP Comm Inflation
+      const maxInfl = Math.min(10, Math.max(3.5, pts[0].inflation * 1.05));
+      const sy1 = v => padT + plotH - (Math.min(v, maxInfl) / maxInfl) * plotH;
+      const path1 = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.a).toFixed(1)},${sy1(pt.inflation).toFixed(1)}`).join(" ");
+      let g1 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = 1 + ((maxInfl - 1) * k) / 4;
+        g1 += `<line x1="${padL}" y1="${sy1(yv).toFixed(1)}" x2="${W - padR}" y2="${sy1(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g1 += `<text x="${padL - 6}" y="${(sy1(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${yv.toFixed(1)}×</text>`;
+      }
+      for (let a = 0.2; a <= 0.91; a += 0.2) {
+        g1 += `<text x="${sx(a).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">α=${a.toFixed(1)}</text>`;
+      }
+      const xc = sx(Math.max(0.10, Math.min(0.95, an.alpha_crit)));
+      const inflSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g1}
+          ${an.alpha_crit > 0.10 ? `<rect x="${padL}" y="${padT}" width="${Math.max(0, xc - padL).toFixed(1)}" height="${plotH}" fill="var(--error)" fill-opacity="0.08"/>` : ""}
+          <line x1="${padL}" y1="${sy1(1).toFixed(1)}" x2="${W - padR}" y2="${sy1(1).toFixed(1)}" stroke="var(--success)" stroke-width="2"/>
+          <path d="${path1}" fill="none" stroke="var(--error)" stroke-width="2.4"/>
+          ${an.alpha_crit > 0.10 && an.alpha_crit < 0.95 ? `
+            <line x1="${xc.toFixed(1)}" y1="${padT}" x2="${xc.toFixed(1)}" y2="${H - padB}" stroke="var(--warning)" stroke-dasharray="4,3" stroke-width="1.5"/>
+            <text x="${Math.min(W - 140, xc + 5).toFixed(1)}" y="${padT + 14}" fill="var(--warning)" font-size="12" font-weight="600">溢出拐点 α_crit=${an.alpha_crit.toFixed(2)}</text>
+          ` : ""}
+          <circle cx="${sx(Math.max(0.10, p.alpha)).toFixed(1)}" cy="${sy1(an.epAtCur.inflation).toFixed(1)}" r="5" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5"
+            data-tip="${escHtml(`<b>当前 α = ${p.alpha.toFixed(2)}</b><br/>静态 EP 通信耗时: ${an.epAtCur.t_ep_s.toFixed(1)} μs<br/>膨胀倍数: ${an.epAtCur.inflation.toFixed(2)}× (Runtime 恒为 1.00×)`)}"/>
+          <text x="${padL + 6}" y="${(sy1(1) - 6).toFixed(1)}" fill="var(--success)" font-size="12" font-weight="600">Runtime 动态: 1.00× (零劣化)</text>
+        </svg>
+      `;
+      const e1 = document.getElementById("ep-infl-svg-wrap");
+      e1.innerHTML = inflSvg;
+      bindSvgTips(e1);
+
+      // Chart 2: EP Throughput Retention (%)
+      const sy2 = v => padT + plotH - Math.max(0, Math.min(1, v)) * plotH;
+      const pFixed = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.a).toFixed(1)},${sy2(pt.retain_fixed).toFixed(1)}`).join(" ");
+      const pTpot = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.a).toFixed(1)},${sy2(pt.retain_tpot).toFixed(1)}`).join(" ");
+      const bandPoly = pts.map(pt => `${sx(pt.a).toFixed(1)},${sy2(pt.retain_fixed).toFixed(1)}`).join(" ")
+        + " " + [...pts].reverse().map(pt => `${sx(pt.a).toFixed(1)},${sy2(pt.retain_tpot).toFixed(1)}`).join(" ");
+
+      let g2 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = k * 0.25;
+        g2 += `<line x1="${padL}" y1="${sy2(yv).toFixed(1)}" x2="${W - padR}" y2="${sy2(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g2 += `<text x="${padL - 6}" y="${(sy2(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${(yv * 100).toFixed(0)}%</text>`;
+      }
+      for (let a = 0.2; a <= 0.91; a += 0.2) {
+        g2 += `<text x="${sx(a).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">α=${a.toFixed(1)}</text>`;
+      }
+      const tputSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g2}
+          <polygon points="${bandPoly}" fill="var(--warning)" fill-opacity="0.16"/>
+          <line x1="${padL}" y1="${sy2(1).toFixed(1)}" x2="${W - padR}" y2="${sy2(1).toFixed(1)}" stroke="var(--success)" stroke-width="2"/>
+          <path d="${pFixed}" fill="none" stroke="var(--chart-1)" stroke-width="2.4"/>
+          <path d="${pTpot}" fill="none" stroke="var(--error)" stroke-width="2.0" stroke-dasharray="5,3"/>
+          <circle cx="${sx(Math.max(0.10, p.alpha)).toFixed(1)}" cy="${sy2(an.epAtCur.retain_fixed).toFixed(1)}" r="4.5" fill="var(--chart-1)" stroke="var(--card)" stroke-width="1.5"
+            data-tip="${escHtml(`<b>当前 α = ${p.alpha.toFixed(2)}</b><br/>固定 Batch EP 吞吐保留: ${(an.epAtCur.retain_fixed*100).toFixed(1)}%<br/>TPOT SLO 降 Batch 估算: ${(an.epAtCur.retain_tpot*100).toFixed(1)}%`)}"/>
+          <circle cx="${sx(Math.max(0.10, p.alpha)).toFixed(1)}" cy="${sy2(an.epAtCur.retain_tpot).toFixed(1)}" r="4.5" fill="var(--error)" stroke="var(--card)" stroke-width="1.5"/>
+          <text x="${padL + 6}" y="${H - padB - 6}" fill="var(--muted-foreground)" font-size="12">蓝实线: 固定 Batch 保留率 · 红虚线: TPOT SLO 二阶反噬</text>
+        </svg>
+      `;
+      const e2 = document.getElementById("ep-tput-svg-wrap");
+      e2.innerHTML = tputSvg;
+      bindSvgTips(e2);
+
+      document.getElementById("ep-cards").innerHTML = `
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">当前 α=${p.alpha.toFixed(2)} EP 通信膨胀</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--error)]">${an.epAtCur.inflation.toFixed(2)}× (${an.epAtCur.t_ep_s.toFixed(1)} μs)</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">Overlap 溢出悬崖阈值 α_crit</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--warning)]">${an.alpha_crit.toFixed(3)}</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">最优 α*=${an.alpha_star.toFixed(3)} 下 EP 损失</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--foreground)]">-${((1 - an.epAtStar.retain_fixed) * 100).toFixed(1)}% 吞吐</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">TPOT SLO 二阶有效吞吐</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--error)]">${(an.epAtCur.retain_tpot * 100).toFixed(1)}% (α=${p.alpha.toFixed(2)})</div>
+        </div>
+      `;
+    }
+
+    function renderClosedLoopPanel(p, an, cl) {
+      const modeDesc = p.simMode === "stochastic"
+        ? `随机扰动已开启（计算抖动 ±${Math.max(4, p.jitter_cv)}%，跨 Rank 偏斜 ${Math.max(3.5, p.delta_skew).toFixed(1)} μs，步 12–14 偏斜冲击${p.shockEnabled ? '开启' : '关闭'}）`
+        : `当前为确定性校准模式（零扰动）；建议点击左侧「扰动 + 三层闭环」以观察 L3 AIMD 动态收敛过程`;
+      document.getElementById("cl-subtitle").textContent = modeDesc;
+
+      document.getElementById("cl-kpis").innerHTML = `
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">30-Step 平均组级延迟</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--success)]">${(cl.avgDyn/1000).toFixed(3)} ms</div>
+          <div class="text-[var(--muted-foreground)]">静态最优 α* = ${(an.T_group_static_star/1000).toFixed(3)} ms</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">P95 组级尾延迟</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--foreground)]">${(cl.p99Dyn/1000).toFixed(3)} ms</div>
+          <div class="text-[var(--muted-foreground)]">稳态末 5 步平均碰撞 ${cl.tailCollLast5.toFixed(2)} μs</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">L3 收敛后保护带 guard_ticks</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--warning)]">${cl.finalGuard.toFixed(1)} μs</div>
+          <div class="text-[var(--muted-foreground)]">初始设定 ${p.T_guard.toFixed(0)} μs (AIMD 闭环)</div>
+        </div>
+        <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">DES 实测平均空窗利用率</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 text-[var(--primary)]">${cl.avgIdleUtil.toFixed(1)}%</div>
+          <div class="text-[var(--muted-foreground)]">触发降级步数: ${cl.degradedSteps} / 30</div>
+        </div>
+      `;
+
+      const W = 460, H = 260, padL = 50, padR = 18, padT = 20, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = s => padL + ((s - 1) / 29) * plotW;
+
+      // Chart 1: guard_ticks & collision_us
+      const maxG = Math.max(25, ...cl.history.map(h => Math.max(h.guard, h.collision * 2))) * 1.15;
+      const sy1 = v => padT + plotH - (v / maxG) * plotH;
+      const pGuard = cl.history.map((h, i) => `${i === 0 ? "M" : "L"}${sx(h.step).toFixed(1)},${sy1(h.guard).toFixed(1)}`).join(" ");
+      const pColl = cl.history.map((h, i) => `${i === 0 ? "M" : "L"}${sx(h.step).toFixed(1)},${sy1(h.collision).toFixed(1)}`).join(" ");
+
+      let g1 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = (maxG * k) / 4;
+        g1 += `<line x1="${padL}" y1="${sy1(yv).toFixed(1)}" x2="${W - padR}" y2="${sy1(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g1 += `<text x="${padL - 6}" y="${(sy1(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${yv.toFixed(0)}</text>`;
+      }
+      [1, 10, 20, 30].forEach(st => {
+        g1 += `<text x="${sx(st).toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">S${st}</text>`;
+      });
+
+      const shockRect = (p.shockEnabled && p.simMode === "stochastic")
+        ? `<rect x="${sx(12).toFixed(1)}" y="${padT}" width="${(sx(14) - sx(12)).toFixed(1)}" height="${plotH}" fill="var(--error)" fill-opacity="0.12"/>
+           <text x="${sx(13).toFixed(1)}" y="${padT + 14}" text-anchor="middle" fill="var(--error)" font-size="12">偏斜冲击</text>` : "";
+
+      const guardSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g1}
+          ${shockRect}
+          <path d="${pGuard}" fill="none" stroke="var(--warning)" stroke-width="2.4"/>
+          <path d="${pColl}" fill="none" stroke="var(--error)" stroke-width="2.0"/>
+          ${cl.history.map(h => `<circle cx="${sx(h.step).toFixed(1)}" cy="${sy1(h.guard).toFixed(1)}" r="3" fill="var(--warning)"
+            data-tip="${escHtml(`<b>Step ${h.step}</b><br/>保护带 guard_ticks: ${h.guard.toFixed(1)} μs<br/>碰撞尾延迟: ${h.collision.toFixed(2)} μs<br/>Flush 补齐: ${h.flush.toFixed(1)} μs`)}"/>`).join("")}
+          <text x="${padL + 6}" y="${H - padB - 6}" fill="var(--muted-foreground)" font-size="12">橙: guard_ticks (μs) · 红: 在途碰撞尾延迟 (μs)</text>
+        </svg>
+      `;
+      const c1 = document.getElementById("cl-guard-svg-wrap");
+      c1.innerHTML = guardSvg;
+      bindSvgTips(c1);
+
+      // Chart 2: Group latency per step vs Static alpha*
+      const maxL = Math.max(an.T_group_static_star * 1.15, ...cl.history.map(h => h.dynGroupUs)) * 1.08;
+      const sy2 = v => padT + plotH - (v / maxL) * plotH;
+      const pDyn = cl.history.map((h, i) => `${i === 0 ? "M" : "L"}${sx(h.step).toFixed(1)},${sy2(h.dynGroupUs).toFixed(1)}`).join(" ");
+      let g2 = "";
+      for (let k = 0; k <= 4; k++) {
+        const yv = (maxL * k) / 4;
+        g2 += `<line x1="${padL}" y1="${sy2(yv).toFixed(1)}" x2="${W - padR}" y2="${sy2(yv).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+        g2 += `<text x="${padL - 6}" y="${(sy2(yv) + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${(yv/1000).toFixed(2)}</text>`;
+      }
+      [1, 10, 20, 30].forEach(st => {
+        g2 += `<text x="${sx(st).toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">S${st}</text>`;
+      });
+
+      const latSvg = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[340px] h-auto block">
+          ${g2}
+          ${shockRect}
+          <line x1="${padL}" y1="${sy2(an.T_group_static_star).toFixed(1)}" x2="${W - padR}" y2="${sy2(an.T_group_static_star).toFixed(1)}" stroke="var(--primary)" stroke-width="2" stroke-dasharray="5,3"/>
+          ${cl.history.map(h => h.flush > 0.5 ? `<rect x="${(sx(h.step) - 3).toFixed(1)}" y="${sy2(h.flush).toFixed(1)}" width="6" height="${(H - padB - sy2(h.flush)).toFixed(1)}" fill="var(--error)" fill-opacity="0.45"/>` : "").join("")}
+          <path d="${pDyn}" fill="none" stroke="var(--success)" stroke-width="2.4"/>
+          <text x="${padL + 6}" y="${Math.max(padT + 14, sy2(an.T_group_static_star) - 6).toFixed(1)}" fill="var(--primary)" font-size="12" font-weight="600">静态最优 α* = ${(an.T_group_static_star/1000).toFixed(3)} ms</text>
+          <text x="${padL + 6}" y="${H - padB - 6}" fill="var(--muted-foreground)" font-size="12">绿线: Runtime 组延迟 (ms) · 红柱: Flush 补齐</text>
+        </svg>
+      `;
+      const c2 = document.getElementById("cl-lat-svg-wrap");
+      c2.innerHTML = latSvg;
+      bindSvgTips(c2);
+    }
+
+    // =========================================================================
+    // 6. ONE-CLICK REPORT EXPORT (SELF-CONTAINED INTERACTIVE HTML & MARKDOWN)
+    // =========================================================================
+    function downloadText(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildMarkdownReport(p, an, gantt, cl) {
+      const stdAlphas = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90];
+      const rows = stdAlphas.map(a => ({ a, isStar: false }));
+      if (!rows.some(r => Math.abs(r.a - an.alpha_star) < 0.004)) rows.push({ a: an.alpha_star, isStar: true });
+      else rows.find(r => Math.abs(r.a - an.alpha_star) < 0.004).isStar = true;
+      rows.sort((x, y) => x.a - y.a);
+
+      const tableLines = rows.map(r => {
+        const s = an.calcStaticLayer(r.a, p.fgMode);
+        const grpS = an.calcStaticGroup(r.a, p.fgMode);
+        const spd = ((grpS / an.T_group_dyn) - 1) * 100;
+        const aLabel = r.isStar ? `**${r.a.toFixed(4)} (α*)**` : r.a.toFixed(2);
+        return `| ${aLabel} | ${s.prio.toFixed(1)} μs | ${s.fg.toFixed(1)} μs | ${s.bg.toFixed(1)} μs | ${s.total.toFixed(1)} μs | **${an.T_total_dyn.toFixed(1)} μs** | ${(grpS/1000).toFixed(3)} ms vs ${(an.T_group_dyn/1000).toFixed(3)} ms | **${spd >= 0 ? '+' : ''}${spd.toFixed(1)}%** |`;
+      }).join("\n");
+
+      return `# 超节点 Scale-up 共享带宽动态编排 vs 静态分割量化评估报告
+
+> 生成时间：${new Date().toLocaleString()}  
+> 建模口径：${p.fgMode === "v12" ? "V12 标准解析口径" : "物理 Roofline 截断口径"} · 仿真模式：${p.simMode === "stochastic" ? "30-Step 随机扰动 + 三层闭环" : "确定性校准模式"}
+
+## 1. 八参数正交输入配置
+
+| 参数 | 物理含义 | 设定值 |
+| :--- | :--- | :--- |
+| B | Scale-up 单卡物理总带宽 | ${p.B} GB/s |
+| D_prio | 单层高优关键通信总量 | ${p.D_prio} MB |
+| T_comp | 单层纯计算耗时（DP Attn ${(p.f_attn*100).toFixed(0)}%） | ${p.T_comp} μs |
+| η | MoE EP 通算叠合度 | ${p.eta.toFixed(2)} |
+| D_bg | 单层次优背景卸载量 | ${p.D_bg} MB |
+| T_guard | 单层排空保护带开销 | ${p.T_guard} μs |
+| M | Index Share 组内 Shared 层数 | ${p.M} 层 |
+| α | 当前对比静态切分比例 | ${p.alpha.toFixed(2)} |
+
+## 2. 四范式核心结论汇总
+
+- **工况判定**：**${an.zoneTitle}** — ${an.zoneDesc}
+- **内生时序指标**：T_prio,full = ${an.T_prio_full.toFixed(1)} μs，T_base = ${an.T_base.toFixed(1)} μs，有效空窗因子 γ_eff = ${(an.gamma_eff*100).toFixed(1)}%，动态净空窗 T_win = ${an.T_win_dyn.toFixed(1)} μs，无惩罚容量上限 D_bg,max = ${an.D_bg_max_dyn.toFixed(1)} MB。
+- **M1 阶段占空比与等效带宽**：DP Attention 空窗期瞬时带宽为静态的 **${an.inst_bw_ratio.toFixed(2)}×**；动态全周期等效背景带宽 **${an.B_bg_dyn_eq.toFixed(1)} GB/s** vs 静态 **${an.B_bg_static.toFixed(1)} GB/s**。
+- **M2 上帝视角最优交点 α***：精确求解得 **α* = ${an.alpha_star.toFixed(4)}**（静态理论极限 ${an.staticAtStar.total.toFixed(2)} μs/层，组延迟 ${(an.T_group_static_star/1000).toFixed(3)} ms）；Runtime 动态编排为 **${an.T_total_dyn.toFixed(2)} μs/层**（组延迟 ${(an.T_group_dyn/1000).toFixed(3)} ms），即便对标 α* 依然提速 **${an.speedup_vs_star >= 0 ? '+' : ''}${an.speedup_vs_star.toFixed(1)}%**。
+- **负载压力斜率对比**：Runtime 超载补齐斜率 **1/B = ${an.slope_dyn.toFixed(2)} μs/MB** vs 静态斜率 **1/[(1−α)B] = ${an.slope_static.toFixed(2)} μs/MB**（静态恶化速度快 **${an.slope_ratio.toFixed(1)}×**）。
+- **M3 网络演算最坏相位边界**：D_crit = **${an.nc_D_crit.toFixed(1)} MB**（t_cross = ${an.nc_t_cross.toFixed(1)} μs）。
+- **EP 吞吐非线性影响**：静态 α=${p.alpha.toFixed(2)} 下高优 EP 通信膨胀 **${an.epAtCur.inflation.toFixed(2)}×**，前台吞吐保留率 **${(an.epAtCur.retain_fixed*100).toFixed(1)}%**（Overlap 溢出拐点 α_crit = ${an.alpha_crit.toFixed(3)}）；Runtime 保持 **0% 劣化**。
+- **M4 微秒 DES 实测**：总物理带宽利用率 Runtime **${gantt.bwUtilDyn.toFixed(1)}%** vs 静态 **${gantt.bwUtilStat.toFixed(1)}%**；30-Step 闭环平均组延迟 **${(cl.avgDyn/1000).toFixed(3)} ms**，L3 收敛保护带 **${cl.finalGuard.toFixed(1)} μs**。
+
+## 3. 全 α 扫参量化验证矩阵
+
+| 切分比例 α | 高优通信 T_prio | 静态前台 T_fg | 静态背景 T_bg | 静态单层总耗时 | Runtime 动态单层 | M 层组延迟 (Static vs Dyn) | 相对加速比 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+${tableLines}
+`;
+    }
+
+    function exportInteractiveHtmlReport(p, an, gantt, cl) {
+      // Capture rendered SVGs & matrix table so exported report is 100% offline & interactive
+      const ganttSvg = document.getElementById("gantt-svg-wrap").innerHTML;
+      const alphaSvg = document.getElementById("alpha-svg-wrap").innerHTML;
+      const slopeSvg = document.getElementById("slope-svg-wrap").innerHTML;
+      const ncSvg = document.getElementById("nc-svg-wrap").innerHTML;
+      const ep1Svg = document.getElementById("ep-infl-svg-wrap").innerHTML;
+      const ep2Svg = document.getElementById("ep-tput-svg-wrap").innerHTML;
+      const cl1Svg = document.getElementById("cl-guard-svg-wrap").innerHTML;
+      const cl2Svg = document.getElementById("cl-lat-svg-wrap").innerHTML;
+      const matrixRows = document.getElementById("alpha-matrix-body").innerHTML;
+
+      const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Scale-up 动态编排 vs 静态分割 · 交互式评估报告</title>
+<style>
+  :root {
+    --background: #f8fafc; --card: #ffffff; --border: #e2e8f0;
+    --foreground: #0f172a; --muted-foreground: #64748b;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --success: #059669; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0891b2; --chart-3: #0d9488;
+    --chart-4: #d97706; --chart-5: #e11d48; --chart-6: #6366f1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --card: #111827; --border: #1f2937;
+      --foreground: #f1f5f9; --muted-foreground: #94a3b8;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --success: #10b981; --warning: #f59e0b; --error: #ef4444;
+      --chart-1: #3b82f6; --chart-2: #06b6d4; --chart-3: #14b8a6;
+      --chart-4: #f59e0b; --chart-5: #f43f5e; --chart-6: #818cf8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--background); color: var(--foreground); line-height: 1.55; padding: 24px 16px; }
+  .wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  h2 { margin: 0 0 10px; font-size: 15px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .meta { font-size: 12px; color: var(--muted-foreground); }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .kpi { background: var(--background); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .kpi .v { font-size: 20px; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { padding: 6px 12px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); cursor: pointer; }
+  .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pane { display: none; }
+  .pane.on { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--background); color: var(--muted-foreground); }
+  .svg-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: var(--background); }
+  svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>超节点 Scale-up 带宽动态编排 vs 静态分割 · 离线交互式评估报告</h1>
+    <div class="meta">生成时间: ${new Date().toLocaleString()} | 参数: B=${p.B} GB/s, D_prio=${p.D_prio} MB, T_comp=${p.T_comp} μs, η=${p.eta.toFixed(2)}, D_bg=${p.D_bg} MB, T_guard=${p.T_guard} μs, M=${p.M} 层, α=${p.alpha.toFixed(2)}</div>
+    <p style="font-size:13px;margin:10px 0 0;"><b>${an.zoneTitle}</b> — ${an.zoneDesc}</p>
+  </div>
+
+  <div class="grid4">
+    <div class="kpi"><div class="meta">vs 当前静态 (α=${p.alpha.toFixed(2)})</div><div class="v" style="color:var(--success)">${an.speedup_vs_cur>=0?'+':''}${an.speedup_vs_cur.toFixed(1)}%</div><div class="meta">组延迟 ${(an.T_group_static_cur/1000).toFixed(3)} vs ${(an.T_group_dyn/1000).toFixed(3)} ms</div></div>
+    <div class="kpi"><div class="meta">vs 上帝视角最优 α* = ${an.alpha_star.toFixed(4)}</div><div class="v" style="color:var(--primary)">${an.speedup_vs_star>=0?'+':''}${an.speedup_vs_star.toFixed(1)}%</div><div class="meta">静态极限 ${an.staticAtStar.total.toFixed(1)} vs 动态 ${an.T_total_dyn.toFixed(1)} μs</div></div>
+    <div class="kpi"><div class="meta">M1 DP 空窗等效带宽</div><div class="v">${an.B_bg_dyn_eq.toFixed(0)} GB/s</div><div class="meta">静态背景 ${an.B_bg_static.toFixed(0)} GB/s (${an.inst_bw_ratio.toFixed(1)}× 瞬时)</div></div>
+    <div class="kpi"><div class="meta">静态 EP 吞吐保留率</div><div class="v">${(an.epAtCur.retain_fixed*100).toFixed(1)}%</div><div class="meta">EP 通信膨胀 ${an.epAtCur.inflation.toFixed(2)}× (动态 0% 劣化)</div></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="on" onclick="sw(0,this)">1. 微秒双轨甘特图</button>
+      <button onclick="sw(1,this)">2. 全 α 扫参与验证矩阵</button>
+      <button onclick="sw(2,this)">3. 负载斜率与网络演算</button>
+      <button onclick="sw(3,this)">4. EP 吞吐非线性损失</button>
+      <button onclick="sw(4,this)">5. DES 三层闭环收敛</button>
+    </div>
+    <div id="p0" class="pane on"><h2>微秒级时序甘特图</h2><div class="svg-box">${ganttSvg}</div></div>
+    <div id="p1" class="pane"><h2>全 α 扫参 U 型曲线与验证矩阵</h2><div class="svg-box" style="margin-bottom:14px">${alphaSvg}</div><div style="overflow-x:auto"><table><thead><tr><th>α</th><th>T_prio</th><th>T_fg</th><th>T_bg</th><th>静态单层</th><th>Runtime 单层</th><th>M 层组延迟</th><th>加速比</th></tr></thead><tbody>${matrixRows}</tbody></table></div></div>
+    <div id="p2" class="pane"><h2>负载压力斜率 (1/B vs 1/[(1−α)B]) 与网络演算服务曲线</h2><div class="grid2"><div class="svg-box">${slopeSvg}</div><div class="svg-box">${ncSvg}</div></div></div>
+    <div id="p3" class="pane"><h2>EP 吞吐非线性损失评估</h2><div class="grid2"><div class="svg-box">${ep1Svg}</div><div class="svg-box">${ep2Svg}</div></div></div>
+    <div id="p4" class="pane"><h2>30-Step DES 与三层闭环校正收敛</h2><div class="grid2"><div class="svg-box">${cl1Svg}</div><div class="svg-box">${cl2Svg}</div></div></div>
+  </div>
+</div>
+<script>function sw(i,b){document.querySelectorAll('.pane').forEach((e,k)=>e.classList.toggle('on',k===i));document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));b.classList.add('on');}<\/script>
+</body>
+</html>`;
+      downloadText(`scaleup_eval_report_B${p.B}_eta${p.eta.toFixed(2)}_M${p.M}.html`, html, "text/html;charset=utf-8");
+    }
+
+    // =========================================================================
+    // 7. UI CONSTRUCTION & EVENT WIRING
+    // =========================================================================
+    function buildSliderHtml(def) {
+      const val = state[def.key];
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs gap-2">
+            <label for="sl-${def.key}" class="text-[var(--foreground)] font-medium truncate">
+              <span class="font-mono text-[var(--primary)] mr-1">${def.sym}</span>${def.label}
+            </label>
+            <span id="val-${def.key}" class="font-mono tabular-nums font-semibold text-[var(--foreground)] shrink-0">${def.fmt(val)}${def.unit ? " " + def.unit : ""}</span>
+          </div>
+          <input id="sl-${def.key}" type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${val}" class="w-full"/>
+        </div>
+      `;
+    }
+
+    function initUI() {
+      // Presets
+      const pStrip = document.getElementById("preset-strip");
+      pStrip.innerHTML = PRESETS.map(pr => `
+        <button type="button" data-preset="${pr.id}" title="${pr.tag}"
+          class="preset-chip px-2.5 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] ${pr.id === state.activePreset ? 'active' : ''}">
+          ${pr.name}
+        </button>
+      `).join("");
+      pStrip.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pr = PRESETS.find(x => x.id === btn.getAttribute("data-preset"));
+          if (!pr) return;
+          Object.assign(state, pr.params);
+          state.activePreset = pr.id;
+          syncControlsFromState();
+          updateAll();
+        });
+      });
+
+      // Sliders
+      document.getElementById("core-sliders").innerHTML = CORE_SLIDER_DEFS.map(buildSliderHtml).join("");
+      document.getElementById("adv-sliders").innerHTML = ADV_SLIDER_DEFS.map(buildSliderHtml).join("");
+
+      [...CORE_SLIDER_DEFS, ...ADV_SLIDER_DEFS].forEach(def => {
+        const el = document.getElementById(`sl-${def.key}`);
+        el.addEventListener("input", () => {
+          state[def.key] = parseFloat(el.value);
+          if (def.key === "jitter_cv" || def.key === "delta_skew") {
+            if (state.jitter_cv > 0 || state.delta_skew > 0) state.simMode = "stochastic";
+          }
+          state.activePreset = "";
+          syncControlsFromState();
+          updateAll();
+        });
+      });
+
+      document.getElementById("sel-bg-profile").addEventListener("change", e => {
+        state.bg_profile = e.target.value;
+        updateAll();
+      });
+
+      // Mode buttons
+      document.getElementById("mode-fg-v12").addEventListener("click", () => { state.fgMode = "v12"; syncModeButtons(); updateAll(); });
+      document.getElementById("mode-fg-roof").addEventListener("click", () => { state.fgMode = "roofline"; syncModeButtons(); updateAll(); });
+      document.getElementById("mode-sim-det").addEventListener("click", () => {
+        state.simMode = "deterministic";
+        state.jitter_cv = 0;
+        state.delta_skew = 0;
+        syncControlsFromState();
+        updateAll();
+      });
+      document.getElementById("mode-sim-sto").addEventListener("click", () => {
+        state.simMode = "stochastic";
+        if (state.jitter_cv === 0) state.jitter_cv = 10;
+        if (state.delta_skew === 0) state.delta_skew = 4.0;
+        syncControlsFromState();
+        updateAll();
+      });
+
+      // Snap alpha to alpha*
+      document.getElementById("btn-snap-opt").addEventListener("click", () => {
+        const an = solveAnalytical(state);
+        state.alpha = Math.max(0.05, Math.min(0.95, Math.round(an.alpha_star * 100) / 100));
+        syncControlsFromState();
+        updateAll();
+      });
+
+      // Gantt scope
+      document.getElementById("gantt-scope-layer").addEventListener("click", () => { state.ganttScope = "layer"; syncModeButtons(); updateAll(); });
+      document.getElementById("gantt-scope-group").addEventListener("click", () => { state.ganttScope = "group"; syncModeButtons(); updateAll(); });
+
+      // Tabs
+      document.querySelectorAll('[role="tab"]').forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.getAttribute("data-tab");
+          document.querySelectorAll('[role="tab"]').forEach(b => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+          ["gantt", "alpha", "slope", "ep", "closedloop"].forEach(id => {
+            document.getElementById(`panel-${id}`).classList.toggle("hidden", id !== state.activeTab);
+          });
+        });
+      });
+
+      // Mobile sidebar toggle
+      document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+        document.getElementById("control-sidebar").classList.toggle("hidden");
+      });
+
+      // Advanced accordion
+      document.getElementById("btn-adv-toggle").addEventListener("click", () => {
+        const p = document.getElementById("adv-panel");
+        const isHidden = p.classList.toggle("hidden");
+        document.getElementById("adv-arrow").textContent = isHidden ? "展开 ▾" : "收起 ▴";
+      });
+
+      // Closed loop buttons
+      document.getElementById("btn-reseed").addEventListener("click", () => { state.seed = (state.seed * 1664525 + 1013904223) >>> 0; updateAll(); });
+      document.getElementById("btn-cl-resample").addEventListener("click", () => { state.seed = (state.seed * 1664525 + 1013904223) >>> 0; updateAll(); });
+      document.getElementById("btn-cl-shock").addEventListener("click", () => {
+        if (state.simMode !== "stochastic") {
+          state.simMode = "stochastic";
+          if (state.jitter_cv === 0) state.jitter_cv = 10;
+          if (state.delta_skew === 0) state.delta_skew = 4.0;
+        } else {
+          state.shockEnabled = !state.shockEnabled;
+        }
+        syncControlsFromState();
+        updateAll();
+      });
+
+      // Reset & Export
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        Object.assign(state, PRESETS[0].params, { jitter_cv: 0, delta_skew: 0, fgMode: "v12", simMode: "deterministic", activePreset: "sbo_decode", ganttScope: "layer" });
+        syncControlsFromState();
+        updateAll();
+      });
+
+      document.getElementById("btn-export-html").addEventListener("click", () => {
+        const an = solveAnalytical(state);
+        const gantt = runGroupGanttDES(state, an);
+        const cl = runClosedLoopDES(state, an);
+        exportInteractiveHtmlReport(state, an, gantt, cl);
+      });
+
+      document.getElementById("btn-export-md").addEventListener("click", () => {
+        const an = solveAnalytical(state);
+        const gantt = runGroupGanttDES(state, an);
+        const cl = runClosedLoopDES(state, an);
+        const md = buildMarkdownReport(state, an, gantt, cl);
+        downloadText(`scaleup_eval_report_B${state.B}_eta${state.eta.toFixed(2)}_M${state.M}.md`, md, "text/markdown;charset=utf-8");
+      });
+
+      const themeBtn = document.getElementById("btn-theme");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme");
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const next = cur ? (cur === "dark" ? "light" : "dark") : (prefersDark ? "light" : "dark");
+          document.documentElement.setAttribute("data-theme", next);
+        });
+      }
+      window.addEventListener("themechange", updateAll);
+      syncControlsFromState();
+      updateAll();
+    }
+
+    function syncModeButtons() {
+      const styleToggle = (id, active) => {
+        const el = document.getElementById(id);
+        el.className = active
+          ? "px-2.5 py-1.5 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-center font-medium"
+          : "px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-center font-medium hover:border-[var(--primary)]";
+      };
+      styleToggle("mode-fg-v12", state.fgMode === "v12");
+      styleToggle("mode-fg-roof", state.fgMode === "roofline");
+      styleToggle("mode-sim-det", state.simMode === "deterministic");
+      styleToggle("mode-sim-sto", state.simMode === "stochastic");
+      styleToggle("gantt-scope-layer", state.ganttScope === "layer");
+      styleToggle("gantt-scope-group", state.ganttScope === "group");
+    }
+
+    function syncControlsFromState() {
+      [...CORE_SLIDER_DEFS, ...ADV_SLIDER_DEFS].forEach(def => {
+        const sl = document.getElementById(`sl-${def.key}`);
+        const vl = document.getElementById(`val-${def.key}`);
+        if (sl) sl.value = state[def.key];
+        if (vl) vl.textContent = def.fmt(state[def.key]) + (def.unit ? " " + def.unit : "");
+      });
+      document.getElementById("sel-bg-profile").value = state.bg_profile;
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-preset") === state.activePreset);
+      });
+      syncModeButtons();
+    }
+
+    function updateAll() {
+      const an = solveAnalytical(state);
+      const gantt = runGroupGanttDES(state, an);
+      const cl = runClosedLoopDES(state, an);
+
+      renderKPIs(state, an, gantt);
+      renderGanttPanel(state, an, gantt);
+      renderAlphaPanel(state, an);
+      renderSlopeAndNCPanel(state, an);
+      renderEpPanel(state, an);
+      renderClosedLoopPanel(state, an, cl);
+    }
+
+    initUI();
+  })();
+  </script>
+</body>
+</html>
